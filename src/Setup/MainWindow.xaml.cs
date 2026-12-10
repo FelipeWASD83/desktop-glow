@@ -150,6 +150,9 @@ public partial class MainWindow : Window, IProgressSink
             if (File.Exists(Paths.GearHubConfig) && JsonNode.Parse(File.ReadAllText(Paths.GearHubConfig)) is JsonObject gear
                 && gear["startWithWindows"] is JsonValue g && g.TryGetValue(out bool gearStart))
                 _o.GearHubStartup = gearStart;
+            if (File.Exists(Paths.AcervoConfig) && JsonNode.Parse(File.ReadAllText(Paths.AcervoConfig)) is JsonObject acervo
+                && acervo["startWithWindows"] is JsonValue a && a.TryGetValue(out bool acervoStart))
+                _o.AcervoStartup = acervoStart;
             var reg = new UserRegistry();
             if (Cursors.InUse(reg, Paths.Cursors))
                 _o.CursorScheme = (reg.Get(Cursors.CursorsKey, "Arrow") as string)?.Contains(@"\white\", StringComparison.OrdinalIgnoreCase) == true ? "white" : "black";
@@ -305,11 +308,12 @@ public partial class MainWindow : Window, IProgressSink
             MaxWidth = 560, Margin = new Thickness(0, 12, 0, 40), HorizontalAlignment = HorizontalAlignment.Center,
         });
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        // seven tiles across the 836 px the page has
         foreach (var c in Components.All)
         {
-            var tile = new StackPanel { Width = 150, Margin = new Thickness(6, 0, 6, 0) };
-            tile.Children.Add(AppIcon(c, 84));
-            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
+            var tile = new StackPanel { Width = 112, Margin = new Thickness(3, 0, 3, 0) };
+            tile.Children.Add(AppIcon(c, 74));
+            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 14.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
             var version = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c))?.Version;
             if (version != null) tile.Children.Add(new TextBlock { Text = version, Style = Res("Small"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
             row.Children.Add(tile);
@@ -351,7 +355,7 @@ public partial class MainWindow : Window, IProgressSink
     }
 
     /// <summary>
-    /// Two columns of cards, and with five apps a third row: they scroll, fading out at both edges like the options.
+    /// Two columns of cards, four rows with seven apps: they scroll, fading out at both edges like the options.
     /// </summary>
     static ScrollViewer CardScroller(UniformGrid grid)
     {
@@ -458,6 +462,11 @@ public partial class MainWindow : Window, IProgressSink
         var gear = SectionFor(ComponentId.GearHub);
         gear.Add(Row(Text.T("opt.startup"), Text.T("opt.gearStartupSub"), Switch(_o.GearHubStartup, v => _o.GearHubStartup = v)));
         list.Children.Add(gear.Root);
+
+        // acervo (Lume has nothing to pick here: it does not start with Windows)
+        var acervo = SectionFor(ComponentId.Acervo);
+        acervo.Add(Row(Text.T("opt.acervoStartup"), Text.T("opt.acervoStartupSub"), Switch(_o.AcervoStartup, v => _o.AcervoStartup = v)));
+        list.Children.Add(acervo.Root);
 
         var scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 18, -14, 0), Focusable = false };
         // the list fades out at both edges instead of being cut by a hard line
@@ -743,9 +752,10 @@ public partial class MainWindow : Window, IProgressSink
     /// <summary>Puts the window in one made-up moment, with every motion finished (for --screenshot).</summary>
     internal void Scenario(string name)
     {
+        // the states of the first apps; the rest get the last one given
         void Rows(params StepState[] states)
         {
-            for (int i = 0; i < Components.All.Length; i++) _rows[Components.All[i]].Set(states[i], null, _mode == Mode.Uninstall);
+            for (int i = 0; i < Components.All.Length; i++) _rows[Components.All[i]].Set(states[Math.Min(i, states.Length - 1)], null, _mode == Mode.Uninstall);
         }
         switch (name)
         {
@@ -1042,12 +1052,13 @@ public partial class MainWindow : Window, IProgressSink
 
         public ProgressRow(MainWindow w, ComponentId c)
         {
-            Root = new Grid { Margin = new Thickness(0, 9, 0, 9) };
+            // seven rows have to fit beside the video: 30 px icons, 6 px apart
+            Root = new Grid { Margin = new Thickness(0, 6, 0, 6) };
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition());
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Root.Children.Add(w.AppIcon(c, 38));
+            Root.Children.Add(w.AppIcon(c, 30));
             var text = new StackPanel { Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(_detail);

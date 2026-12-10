@@ -1,10 +1,11 @@
-# Builds the setup: gathers the five apps into one payload zip, compiles the setup window and glues the zip to it.
+# Builds the setup: gathers the seven apps into one payload zip, compiles the setup window and glues the zip to it.
 # Output: dist\DesktopGlow-Setup.exe (the name the site links to; the version is inside it), SHA256.txt next to it.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub] [-Attempts 15]
+# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume] [-Attempts 15]
 #
 # Each app comes from its own release package, the zip its ferramentas\publicar-versao.ps1 -SoGerar writes (the same
-# zip its in-app updater downloads from GitHub). They are cached in build\sources\<app> until the version changes or
+# zip its in-app updater downloads from GitHub; Acervo: tools\publicar-versao.ps1 -SoGerar, Lume:
+# tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
 # -Rebuild names the app. The fundo-vivo is the exception: its package is read from fundo-vivo\build\release and only
 # built with -Rebuild fundovivo, because its build swaps fundo-vivo\app and closes the Fundo Vivo running from there.
 #
@@ -69,15 +70,16 @@ if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force $payload | Out-Null
 $components = [ordered]@{}
 
-# ---- the five apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
-function Release-Zip([string]$name, [string]$dir, [string]$zipName, [string]$version) {
+# ---- the seven apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
+function Release-Zip([string]$name, [string]$dir, [string]$zipName, [string]$version,
+    [string]$script = 'ferramentas\publicar-versao.ps1', [string]$switch = '-SoGerar') {
     $work = Join-Path $build "sources\$name"
     $zip = Join-Path $work $zipName
     if ($Rebuild -contains $name -or -not (Test-Path $zip)) {
         Write-Host "${name} ${version}: building its release package..."
         New-Item -ItemType Directory -Force $work | Out-Null
         # Out-Host: what the script prints would otherwise become part of this function's return value
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'ferramentas\publicar-versao.ps1') -SoGerar $work | Out-Host
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir $script) $switch $work | Out-Host
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) { throw "The $name package failed (see above)." }
     }
     return $zip
@@ -160,6 +162,29 @@ $dest = Expand-Package (Release-Zip 'gearhub' $gDir "GearHub-$gVersion.zip" $gVe
 foreach ($f in @('GearHub.exe', 'GearHub.dll', 'icone.ico', 'versao.json')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "gear hub package without $f" } }
 $components['gearhub'] = [ordered]@{ version = $gVersion; bytes = (Folder-Bytes $dest) }
 
+# acervo: Rust, compiled from its last commit by its own script (cargo with half the cores, its target folder kept in
+# build\sources\acervo\target); Acervo-X.Y.Z-win-x64.zip with the files at the root. The setup copies the two exes itself; the
+# install.ps1 inside is required too, because it is the fallback if an antivirus ever flags the direct install.
+$aDir = Join-Path $base 'acervo'
+$aVersion = ([regex]::Match([IO.File]::ReadAllText((Join-Path $aDir 'Cargo.toml')), '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')).Groups[1].Value
+if (-not $aVersion) { throw 'acervo: no version in Cargo.toml' }
+$aChangelog = Changelog-Version (Join-Path $aDir 'CHANGELOG.md')
+if ($aChangelog -ne $aVersion) { throw "acervo: CHANGELOG.md is at $aChangelog but Cargo.toml says $aVersion." }
+$dest = Expand-Package (Release-Zip 'acervo' $aDir "Acervo-$aVersion-win-x64.zip" $aVersion 'tools\publicar-versao.ps1' '-SoGerar') 'acervo'
+foreach ($f in @('acervo.exe', 'acervo-tray.exe', 'install.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "acervo package without $f" } }
+$components['acervo'] = [ordered]@{ version = $aVersion; bytes = (Folder-Bytes $dest) }
+
+# lume: .NET 10 WPF + WebView2, framework-dependent, compiled from its last commit by its own script; lume-X.Y.Z.zip
+# with the files at the root (tools\update.ps1 inside is what its updater runs later)
+$lDir = Join-Path $base 'lume'
+$lVersion = ([IO.File]::ReadAllText((Join-Path $lDir 'version.json')) | ConvertFrom-Json).version
+$lCsproj = Csproj-Version (Join-Path $lDir 'src\Lume\Lume.csproj')
+$lChangelog = Changelog-Version (Join-Path $lDir 'CHANGELOG.md')
+if ($lCsproj -ne $lVersion -or $lChangelog -ne $lVersion) { throw "lume: version.json says $lVersion, the csproj $lCsproj and CHANGELOG.md $lChangelog." }
+$dest = Expand-Package (Release-Zip 'lume' $lDir "lume-$lVersion.zip" $lVersion 'tools\publish-release.ps1' '-BuildOnly') 'lume'
+foreach ($f in @('Lume.exe', 'Lume.dll', 'icon.ico', 'version.json', 'ui\index.html', 'tools\update.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "lume package without $f" } }
+$components['lume'] = [ordered]@{ version = $lVersion; bytes = (Folder-Bytes $dest) }
+
 # ---- the app videos the progress screen plays (video\ferramentas\todos.py writes them)
 $vSrc = Join-Path $root 'video\saida\setup'
 $vFiles = @(Get-ChildItem $vSrc -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.mp4', '.jpg' })
@@ -192,7 +217,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion)
+Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion)
 
 # ---- setup window, stamped until Windows accepts it, then glued
 $project = Join-Path $root 'src\Setup\Setup.csproj'

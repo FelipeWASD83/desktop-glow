@@ -30,12 +30,22 @@ public static class Paths
     /// <summary>Gear Hub only writes its Run entry when it runs from exactly this folder (Paths.InstallDir in gear-hub).</summary>
     public static string GearHub => Path.Combine(Programs, "GearHub");
     public static string GearHubConfig => Path.Combine(UserProfile, ".gear-hub", "settings.json");
+    /// <summary>Acervo's install.ps1 folder: one subfolder per version (Programs\Acervo\1.2.1), the Run entry and the
+    /// shortcut point into the current one. Hours, collections and settings live in ~\.acervo, never here.</summary>
+    public static string Acervo => Path.Combine(Programs, "Acervo");
+    public static string AcervoConfig => Path.Combine(UserProfile, ".acervo", "settings.json");
+    /// <summary>Lume's install.ps1 folder (its updater swaps the files in place). History and settings live in
+    /// %APPDATA%\Lume, the WebView2 profile (Spotify and Apple Music sign-ins) in %LOCALAPPDATA%\Lume.</summary>
+    public static string Lume => Path.Combine(Programs, "Lume");
+    public static string LumeConfig => Path.Combine(RoamingAppData, "Lume", "config.json");
 
     public static string Pack => Path.Combine(Programs, "DesktopGlow");
     public static string Uninstaller => Path.Combine(Pack, "Uninstall.exe");
     public static string StateFile => Path.Combine(Pack, "installed.json");
 
     public static string LogFile => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow", "setup.log");
+    /// <summary>Scratch space of one run (Acervo is unpacked here before its two exes are copied in place).</summary>
+    public static string Temp => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow");
 
     public static string Ensure(string dir)
     {

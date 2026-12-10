@@ -3,11 +3,12 @@ using Microsoft.Win32;
 
 namespace DesktopGlowSetup.Core;
 
-public enum Prerequisite { DesktopRuntime, Python, WebView2 }
+public enum Prerequisite { DesktopRuntime, Python, WebView2, VCRuntime }
 
 /// <summary>
-/// What the apps need from the PC: the .NET 10 Desktop Runtime (ilha, clock, Fundo Vivo), Python 3.10+ (the clock's
-/// launcher, iniciar.pyw) and WebView2 (Fundo Vivo; Windows 11 ships it). Missing ones are installed with winget.
+/// What the apps need from the PC: the .NET 10 Desktop Runtime (ilha, clock, Fundo Vivo, Gear Hub, Lume), Python 3.10+
+/// (the clock's launcher, iniciar.pyw), WebView2 (Fundo Vivo, Acervo, Lume; Windows 11 ships it) and the Visual C++
+/// runtime (Acervo's Rust exes). Missing ones are installed with winget.
 /// </summary>
 public static class Prerequisites
 {
@@ -15,6 +16,7 @@ public static class Prerequisites
     {
         Prerequisite.DesktopRuntime => "Microsoft.DotNet.DesktopRuntime.10",
         Prerequisite.Python => "Python.Python.3.13",
+        Prerequisite.VCRuntime => "Microsoft.VCRedist.2015+.x64",
         _ => "Microsoft.EdgeWebView2Runtime",
     };
 
@@ -22,8 +24,21 @@ public static class Prerequisites
     {
         Prerequisite.DesktopRuntime => HasDesktopRuntime10(),
         Prerequisite.Python => FindPythonw() != null,
+        Prerequisite.VCRuntime => HasVCRuntime(),
         _ => HasWebView2(),
     };
+
+    /// <summary>The x64 Visual C++ 2015-2022 runtime: its registry entry, or the two DLLs a Rust exe imports.</summary>
+    static bool HasVCRuntime()
+    {
+        foreach (string path in new[] { @"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64", @"SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" })
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(path);
+            if (k?.GetValue("Installed") is int i && i == 1) return true;
+        }
+        string sys = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        return File.Exists(Path.Combine(sys, "vcruntime140.dll")) && File.Exists(Path.Combine(sys, "vcruntime140_1.dll"));
+    }
 
     static bool HasDesktopRuntime10()
     {

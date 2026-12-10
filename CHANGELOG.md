@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0 (10/12/2026)
+
+**Novo**
+- Sexto e sétimo apps no pacote: o **Acervo** (os jogos da Steam, da Epic e do Xbox numa estante só, com as horas jogadas) e o **Lume** (o que qualquer app toca, com capa, espectro e a luz da capa em volta, e as abas do Spotify e do Apple Music). Cada um ganha cartão na escolha, atalho com o mesmo nome nos dois idiomas e instala na mesma pasta que o instalador dele usa, então o atualizador de cada um continua funcionando.
+- O Acervo pode contar as horas desde o início do Windows (o vigia na bandeja), ligado por padrão, em "Do seu jeito".
+- A escolha do idioma em "Últimos detalhes" vale também para o Acervo e o Lume.
+- Se faltar o runtime do Visual C++ (o Acervo precisa), o setup instala pelo winget junto com o resto.
+
+**Mudou**
+- Desinstalar fecha e remove o Acervo e o Lume sem apagar as horas, coleções e ajustes do Acervo nem o histórico, os ajustes e o login do Lume.
+- O Acervo e o Lume ainda não têm vídeo na tela de instalação: enquanto eles instalam, passam os vídeos dos outros apps escolhidos.
+- Traz a Ilha 4.5.2, o Relógio Mond 1.5.1, o Fundo Vivo 2.10.1, os Cursores da Ilha 1.1.0, a Central de Periféricos 1.4.0, o Acervo 1.2.1 e o Lume 1.2.0.
+
 ## 1.5.1 (15/11/2026)
 
 **Mudou**

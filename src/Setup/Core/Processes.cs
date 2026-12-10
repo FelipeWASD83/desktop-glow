@@ -40,6 +40,31 @@ public static class Processes
         WaitOrKill(open, 3000);
     }
 
+    /// <summary>
+    /// Acervo the way its install.ps1 closes it: acervo-tray.exe --quit closes the watcher running from that exe's own
+    /// folder (one per user, mutex Local\AcervoTray), then the window and whatever is left from inside Programs\Acervo.
+    /// </summary>
+    public static void CloseAcervo()
+    {
+        if (Paths.Sandbox || !Directory.Exists(Paths.Acervo)) return;
+        foreach (string tray in Directory.EnumerateFiles(Paths.Acervo, "acervo-tray.exe", SearchOption.AllDirectories))
+            RunAndWait(tray, "--quit", 6000);
+        var open = Process.GetProcessesByName("acervo").Concat(Process.GetProcessesByName("acervo-tray"))
+            .Where(p => Paths.IsInside(ImagePath(p.Id), Paths.Acervo)).ToArray();
+        foreach (var p in open) { try { p.CloseMainWindow(); } catch { } }
+        WaitOrKill(open, 4000);
+    }
+
+    /// <summary>Lume has no quit switch (one copy per user, mutex Local\Lume.Single): its window is asked to close,
+    /// like its install.ps1 does, and killed after 5 s. Only a Lume running from Programs\Lume.</summary>
+    public static void CloseLume()
+    {
+        if (Paths.Sandbox) return;
+        var open = Process.GetProcessesByName("Lume").Where(p => Paths.IsInside(ImagePath(p.Id), Paths.Lume)).ToArray();
+        foreach (var p in open) { try { p.CloseMainWindow(); } catch { } }
+        WaitOrKill(open, 5000);
+    }
+
     /// <summary>The clock is dotnet.exe running RelogioMond.dll, started by pythonw running iniciar.pyw.
     /// RelogioMond.dll --quit (1.5.0, same name as the Fundo Vivo's) closes it like the tray's Quit; older
     /// versions do not know it, so whatever is still running after a few seconds is killed.</summary>

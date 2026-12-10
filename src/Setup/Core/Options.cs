@@ -1,10 +1,10 @@
 namespace DesktopGlowSetup.Core;
 
-public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub }
+public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume }
 
 public static class Components
 {
-    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub };
+    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume };
 
     /// <summary>The folder name inside the payload zip and the key in its manifest and in installed.json.</summary>
     public static string Key(ComponentId c) => c switch
@@ -13,6 +13,8 @@ public static class Components
         ComponentId.Relogio => "relogio",
         ComponentId.FundoVivo => "fundovivo",
         ComponentId.GearHub => "gearhub",
+        ComponentId.Acervo => "acervo",
+        ComponentId.Lume => "lume",
         _ => "cursors",
     };
 
@@ -22,6 +24,8 @@ public static class Components
         ComponentId.Relogio => Paths.Relogio,
         ComponentId.FundoVivo => Paths.FundoVivo,
         ComponentId.GearHub => Paths.GearHub,
+        ComponentId.Acervo => Paths.Acervo,
+        ComponentId.Lume => Paths.Lume,
         _ => Paths.Cursors,
     };
 
@@ -31,6 +35,8 @@ public static class Components
         ComponentId.Relogio => "relogio",
         ComponentId.FundoVivo => "fundovivo",
         ComponentId.GearHub => "gearhub",
+        ComponentId.Acervo => "acervo",
+        ComponentId.Lume => "lume",
         _ => "cursores",
     };
 
@@ -40,6 +46,10 @@ public static class Components
         ComponentId.Relogio => new[] { Prerequisite.DesktopRuntime, Prerequisite.Python },
         ComponentId.FundoVivo => new[] { Prerequisite.DesktopRuntime, Prerequisite.WebView2 },
         ComponentId.GearHub => new[] { Prerequisite.DesktopRuntime },
+        // Rust + Tauri: the window is WebView2; acervo-tray.exe imports vcruntime140.dll (acervo.exe carries its own)
+        ComponentId.Acervo => new[] { Prerequisite.WebView2, Prerequisite.VCRuntime },
+        // framework-dependent .NET 10 WPF, the page and the Spotify / Apple Music tabs are WebView2
+        ComponentId.Lume => new[] { Prerequisite.DesktopRuntime, Prerequisite.WebView2 },
         _ => Array.Empty<Prerequisite>(),
     };
 }
@@ -52,6 +62,8 @@ public sealed class InstallOptions
     public bool FundoVivo { get; set; } = true;
     public bool Cursors { get; set; } = true;
     public bool GearHub { get; set; } = true;
+    public bool Acervo { get; set; } = true;
+    public bool Lume { get; set; } = true;
 
     public bool IlhaStartup { get; set; } = true;
     /// <summary>false = floating a little below the top edge (the ilha's default); true = glued to the edge, like a notch.</summary>
@@ -71,13 +83,16 @@ public sealed class InstallOptions
 
     public bool GearHubStartup { get; set; } = true;
 
+    /// <summary>Acervo's tray watcher (it counts the hours played) starts at sign-in.</summary>
+    public bool AcervoStartup { get; set; } = true;
+
     public bool StartMenu { get; set; } = true;
     public bool DesktopShortcuts { get; set; }
     public bool LaunchWhenDone { get; set; } = true;
     public bool InstallMissing { get; set; } = true;
     /// <summary>The apps that start with Windows also get a logon task that opens them first, above normal priority.</summary>
     public bool Priority { get; set; } = true;
-    /// <summary>The language of the ilha, the clock and Gear Hub: "auto" follows Windows, "pt" or "en" fix it.</summary>
+    /// <summary>The language of the ilha, the clock, Gear Hub, Acervo and Lume: "auto" follows Windows, "pt" or "en" fix it.</summary>
     public string AppLanguage { get; set; } = "auto";
 
     public bool Wants(ComponentId c) => c switch
@@ -86,6 +101,8 @@ public sealed class InstallOptions
         ComponentId.Relogio => Relogio,
         ComponentId.FundoVivo => FundoVivo,
         ComponentId.GearHub => GearHub,
+        ComponentId.Acervo => Acervo,
+        ComponentId.Lume => Lume,
         _ => Cursors,
     };
 
@@ -97,6 +114,8 @@ public sealed class InstallOptions
             case ComponentId.Relogio: Relogio = on; break;
             case ComponentId.FundoVivo: FundoVivo = on; break;
             case ComponentId.GearHub: GearHub = on; break;
+            case ComponentId.Acervo: Acervo = on; break;
+            case ComponentId.Lume: Lume = on; break;
             default: Cursors = on; break;
         }
     }

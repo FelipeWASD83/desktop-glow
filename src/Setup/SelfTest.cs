@@ -26,6 +26,7 @@ public static class SelfTest
         Test("cursors: backup.json written by install.py is read back", () => PythonBackup(temp));
         Test("json merge keeps unknown keys", () => MergeKeeps(temp));
         Test("json merge replaces an unreadable file and keeps a .bak", () => MergeBroken(temp));
+        Test("json merge one level down (Lume's Settings) keeps the rest", () => MergeChildKeeps(temp));
         Test("payload: glued zip is found, read and cut back to the exe", () => PayloadRoundTrip(temp));
         Test("run entry: only ours is removed", RunEntryOwnership);
         Test("shortcut: written, read back, removed only when ours", () => ShortcutOwnership(temp));
@@ -33,7 +34,7 @@ public static class SelfTest
         Test("priority: command split and task XML", PriorityTask);
         Test("text: every key exists in both languages", TextKeys);
         Test("shortcut names: one per language, both removable", ShortcutNamesBothLanguages);
-        Test("components: five, each with its own key, folder and icon", ComponentsDistinct);
+        Test("components: seven, each with its own key, folder and icon", ComponentsDistinct);
 
         try { Directory.Delete(temp, true); } catch { }
         lines.Add(failed == 0 ? "all passed" : $"{failed} failed");
@@ -53,14 +54,22 @@ public static class SelfTest
         Check(Names.ShortcutName(ComponentId.GearHub, false) == "Central de Periféricos.lnk" && Names.ShortcutName(ComponentId.GearHub, true) == "Gear Hub.lnk", "Gear Hub shortcut names");
         Check(Names.RunValue(ComponentId.GearHub) == "GearHub" && Priority.RunNames.Contains("GearHub") && Priority.Label("GearHub") == "Gear Hub", "Gear Hub Run value and priority task");
         Check(Names.ShortcutNames(ComponentId.Cursors).Any() == false, "cursors have no shortcut");
+        // Acervo and Lume keep their name in English, and their install.ps1 names the shortcut the same way
+        Check(Names.ShortcutNames(ComponentId.Acervo).SequenceEqual(new[] { "Acervo.lnk" }) && Names.ShortcutNames(ComponentId.Lume).SequenceEqual(new[] { "Lume.lnk" }), "Acervo and Lume shortcut names");
+        Check(Names.RunValue(ComponentId.Acervo) == "Acervo" && !Priority.RunNames.Contains("Acervo"), "Acervo Run value (and no priority task)");
+        Check(Names.RunValue(ComponentId.Lume) == null, "Lume does not start with Windows");
     }
 
     static void ComponentsDistinct()
     {
-        Check(Components.All.Length == 5, "five components");
-        Check(Components.All.Select(Components.Key).Distinct().Count() == 5, "keys repeat");
-        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 5, "folders repeat");
-        Check(Components.All.Select(Components.Icon).Distinct().Count() == 5, "icons repeat");
+        Check(Components.All.Length == 7, "seven components");
+        Check(Components.All.Select(Components.Key).Distinct().Count() == 7, "keys repeat");
+        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 7, "folders repeat");
+        Check(Components.All.Select(Components.Icon).Distinct().Count() == 7, "icons repeat");
+        Check(Components.Folder(ComponentId.Acervo).EndsWith(@"\Programs\Acervo", StringComparison.OrdinalIgnoreCase)
+            && Components.Folder(ComponentId.Lume).EndsWith(@"\Programs\Lume", StringComparison.OrdinalIgnoreCase), "Acervo and Lume folders (the ones their install.ps1 use)");
+        Check(Components.Needs(ComponentId.Acervo).Contains(Prerequisite.WebView2) && Components.Needs(ComponentId.Acervo).Contains(Prerequisite.VCRuntime)
+            && Components.Needs(ComponentId.Lume).Contains(Prerequisite.DesktopRuntime) && Components.Needs(ComponentId.Lume).Contains(Prerequisite.WebView2), "Acervo and Lume prerequisites");
         Check(Components.Key(ComponentId.GearHub) == "gearhub" && Components.Folder(ComponentId.GearHub).EndsWith(@"\Programs\GearHub", StringComparison.OrdinalIgnoreCase), "Gear Hub key and folder");
         var o = new InstallOptions();
         o.Set(ComponentId.GearHub, false);
@@ -138,6 +147,20 @@ public static class SelfTest
         Check(o["colada"]!.GetValue<bool>() == false, "colada not set");
         Check(o["language"]!.GetValue<string>() == "en", "language not added");
         Check(o["modulos"]!["timer"]!.GetValue<bool>() == false && o["tema"]!.GetValue<string>() == "x", "other keys lost");
+    }
+
+    static void MergeChildKeeps(string temp)
+    {
+        string file = Path.Combine(temp, "lume", "config.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "{ \"Width\": 500, \"Settings\": { \"language\": \"pt\", \"history\": false } }");
+        Json.MergeChild(file, "Settings", new Dictionary<string, JsonNode?> { ["language"] = "en" });
+        var o = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        Check(o["Settings"]!["language"]!.GetValue<string>() == "en", "language not set");
+        Check(o["Settings"]!["history"]!.GetValue<bool>() == false && o["Width"]!.GetValue<int>() == 500, "other keys lost");
+        string fresh = Path.Combine(temp, "lume", "new.json");
+        Json.MergeChild(fresh, "Settings", new Dictionary<string, JsonNode?> { ["language"] = "auto" });
+        Check(JsonNode.Parse(File.ReadAllText(fresh))!["Settings"]!["language"]!.GetValue<string>() == "auto", "new file without Settings");
     }
 
     static void MergeBroken(string temp)

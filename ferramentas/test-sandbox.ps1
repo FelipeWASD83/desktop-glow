@@ -34,14 +34,20 @@ if (Test-Path $regRoot) { Remove-Item $regRoot -Recurse -Force }
 # the same for Gear Hub: "ramColor" stays, "startWithWindows" and "language" are the setup's
 New-Item -ItemType Directory -Force (Join-Path $box 'home\.gear-hub') | Out-Null
 [IO.File]::WriteAllText((Join-Path $box 'home\.gear-hub\settings.json'), '{ "startWithWindows": false, "language": "pt", "ramColor": "fixed:#ff8800" }')
+# Acervo: "theme" stays; Lume: the setup writes only Settings.language, the rest of Settings and the file stays
+New-Item -ItemType Directory -Force (Join-Path $box 'home\.acervo'), (Join-Path $box 'roaming\Lume'), (Join-Path $box 'local\Lume') | Out-Null
+[IO.File]::WriteAllText((Join-Path $box 'home\.acervo\settings.json'), '{ "startWithWindows": false, "language": "pt", "theme": "x" }')
+[IO.File]::WriteAllText((Join-Path $box 'roaming\Lume\config.json'), '{ "Settings": { "language": "pt", "alwaysOnTop": true }, "Width": 480 }')
+[IO.File]::WriteAllText((Join-Path $box 'roaming\Lume\history.json'), '[]')
+[IO.File]::WriteAllText((Join-Path $box 'local\Lume\keep.txt'), 'webview profile')
 $env:DESKTOPGLOW_HOME = $box
 
 $options = Join-Path $root 'build\sandbox-options.json'
 $o = [ordered]@{
-    ilha = $true; relogio = $true; fundoVivo = $true; cursors = $true; gearHub = $true
+    ilha = $true; relogio = $true; fundoVivo = $true; cursors = $true; gearHub = $true; acervo = $true; lume = $true
     ilhaStartup = $true; ilhaDocked = $true
     relogioStartup = $false; relogio24h = $false; relogioWeather = $true; cityLabel = 'Recife'; latitude = -8.05389; longitude = -34.88111
-    cursorScheme = 'white'; fundoVivoStartup = $true; gearHubStartup = $true
+    cursorScheme = 'white'; fundoVivoStartup = $true; gearHubStartup = $true; acervoStartup = $true
     startMenu = $true; desktopShortcuts = $true; launchWhenDone = $true; installMissing = $true; appLanguage = 'en'
 }
 [IO.File]::WriteAllText($options, ($o | ConvertTo-Json))
@@ -69,13 +75,16 @@ Check 'fundo vivo files' (Test-Path "$local\FundoVivo\FundoVivo.exe")
 Check 'cursor files' ((Test-Path "$home2\.ilha-cursors\white\arrow.cur") -and (Test-Path "$home2\.ilha-cursors\black\busy.ani") -and (Test-Path "$home2\.ilha-cursors\manifest.json"))
 Check 'cursor backup' (Test-Path "$home2\.ilha-cursors\backup.json")
 Check 'gear hub files' ((Test-Path "$local\GearHub\GearHub.exe") -and (Test-Path "$local\GearHub\GearHub.dll") -and (Test-Path "$local\GearHub\icone.ico") -and (Test-Path "$local\GearHub\versao.json"))
+$acervoDir = Get-ChildItem "$local\Acervo" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+Check 'acervo files in Programs\Acervo\<version> (only the two exes)' ($acervoDir -and (Split-Path $acervoDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$acervoDir\acervo.exe") -and (Test-Path "$acervoDir\acervo-tray.exe") -and @(Get-ChildItem $acervoDir).Count -eq 2)
+Check 'lume files' ((Test-Path "$local\Lume\Lume.exe") -and (Test-Path "$local\Lume\icon.ico") -and (Test-Path "$local\Lume\version.json") -and (Test-Path "$local\Lume\tools\update.ps1") -and (Test-Path "$local\Lume\ui\index.html"))
 $un = "$local\DesktopGlow\Uninstall.exe"
 Check 'Uninstall.exe written' (Test-Path $un)
 Check 'Uninstall.exe is the checked bare setup' ((Get-FileHash $un).Hash -eq (Get-FileHash $bare).Hash)
 Check 'Uninstall.exe opens (Smart App Control)' ((Run $un @('--ping')) -eq 0)
 Check 'Uninstall.exe has no payload' ((Run $un @('--check-payload')) -eq 4)
 $state = [IO.File]::ReadAllText("$local\DesktopGlow\installed.json") | ConvertFrom-Json
-Check 'installed.json lists 5' (@($state.components.PSObject.Properties).Count -eq 5)
+Check 'installed.json lists 7' (@($state.components.PSObject.Properties).Count -eq 7)
 Check 'legacy: old folder removed' (-not (Test-Path "$local\PacoteWindowsBonito"))
 Check 'legacy: old Settings > Apps entry removed' (-not (Test-Path $oldKey))
 
@@ -84,6 +93,9 @@ Check 'Run Ilha' ((RegValue $run 'Ilha') -eq "`"$local\Ilha\Ilha.exe`"")
 Check 'Run FundoVivo' ((RegValue $run 'FundoVivo') -eq "`"$local\FundoVivo\FundoVivo.exe`" --engine")
 Check 'no Run RelogioMond (start with Windows off)' ($null -eq (RegValue $run 'RelogioMond'))
 Check 'Run GearHub' ((RegValue $run 'GearHub') -eq "`"$local\GearHub\GearHub.exe`" --tray")
+# the same value Acervo's install.ps1 writes: the tray watcher, quoted, no arguments
+Check 'Run Acervo (the tray watcher)' ((RegValue $run 'Acervo') -eq "`"$acervoDir\acervo-tray.exe`"")
+Check 'no Run for Lume' ($null -eq (RegValue $run 'Lume'))
 function TaskExists([string]$name) {
     # "not found" comes on stderr, which 'Stop' would turn into a fatal error in PowerShell 5.1
     $ErrorActionPreference = 'Continue'
@@ -92,6 +104,7 @@ function TaskExists([string]$name) {
 }
 Check 'priority tasks for the apps that start with Windows' ((TaskExists 'Ilha') -and (TaskExists 'Fundo Vivo') -and (TaskExists 'Gear Hub'))
 Check 'no priority task for the clock (start with Windows off)' (-not (TaskExists 'Relogio Mond'))
+Check 'no priority task for Acervo (its updater moves the exe)' (-not (TaskExists 'Acervo'))
 $ErrorActionPreference = 'Continue'
 schtasks /query /tn 'PWB-Sandbox Ilha' 2>&1 | Out-Null
 Check 'legacy: old priority task removed' ($LASTEXITCODE -ne 0)
@@ -110,7 +123,7 @@ Check 'uninstall command' ((RegValue $uk 'UninstallString') -eq "`"$un`" --unins
 foreach ($dir in @('startmenu', 'desktop')) {
     $names = (Get-ChildItem (Join-Path $box $dir) -Filter *.lnk).Name
     # Rel*Mond and Central de Perif*ricos: this file stays ASCII (Windows PowerShell reads a file without BOM as ANSI)
-    Check "$dir shortcuts (4)" (@($names).Count -eq 4 -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
+    Check "$dir shortcuts (6)" (@($names).Count -eq 6 -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
 }
 $shell = New-Object -ComObject WScript.Shell
 $clockLnk = Get-ChildItem (Join-Path $box 'startmenu') -Filter 'Rel*Mond.lnk' | Select-Object -First 1
@@ -119,6 +132,26 @@ Check 'clock shortcut runs pythonw on iniciar.pyw' ($l.TargetPath -like '*python
 $gearLnk = Get-ChildItem (Join-Path $box 'startmenu') -Filter 'Central de Perif*ricos.lnk' | Select-Object -First 1
 $l = $shell.CreateShortcut($gearLnk.FullName)
 Check 'gear hub shortcut opens GearHub.exe with its icon' ($l.TargetPath -eq "$local\GearHub\GearHub.exe" -and $l.IconLocation -like "$local\GearHub\icone.ico*")
+$acervoLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Acervo.lnk'))
+Check 'acervo shortcut opens acervo.exe, no arguments' ($acervoLnk.TargetPath -eq "$acervoDir\acervo.exe" -and $acervoLnk.Arguments -eq '')
+$lumeLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Lume.lnk'))
+Check 'lume shortcut opens Lume.exe with icon.ico' ($lumeLnk.TargetPath -eq "$local\Lume\Lume.exe" -and $lumeLnk.IconLocation -like "$local\Lume\icon.ico*")
+
+# ---- open both from what their shortcuts point to, off screen, with their data in throwaway folders inside the box
+# (acervo --shots: its own off-screen photos, no tray; Lume --capture: the real window off screen, demo track)
+$env:ACERVO_HOME = Join-Path $box 'acervo-data'; $env:ACERVO_NO_TRAY = '1'; $env:LUME_HOME = Join-Path $box 'lume-data'
+try {
+    $shots = Join-Path $box 'acervo-shots'
+    $p = Start-Process $acervoLnk.TargetPath -ArgumentList "--shots `"$shots`"" -WorkingDirectory (Split-Path $acervoLnk.TargetPath) -PassThru
+    if (-not $p.WaitForExit(180000)) { $p.Kill() }
+    Check 'acervo opens from its shortcut (off screen, photos taken)' ($p.ExitCode -eq 0 -and @(Get-ChildItem $shots -Filter *.png -ErrorAction SilentlyContinue).Count -ge 5)
+    $png = Join-Path $box 'lume-capture.png'
+    $p = Start-Process $lumeLnk.TargetPath -ArgumentList "--capture `"$png`" --size 440x720 --demo" -WorkingDirectory (Split-Path $lumeLnk.TargetPath) -PassThru
+    if (-not $p.WaitForExit(90000)) { $p.Kill() }
+    Check 'lume opens from its shortcut (off screen, window captured)' ($p.ExitCode -eq 0 -and (Test-Path $png) -and (Get-Item $png).Length -gt 10000)
+} finally {
+    Remove-Item Env:ACERVO_HOME, Env:ACERVO_NO_TRAY, Env:LUME_HOME -ErrorAction SilentlyContinue
+}
 
 $ilha = [IO.File]::ReadAllText("$home2\.ilha\config.json") | ConvertFrom-Json
 Check 'ilha config merged' ($ilha.tema -eq 'x' -and $ilha.colada -eq $true -and $ilha.language -eq 'en' -and $ilha.iniciarComWindows -eq $true)
@@ -126,16 +159,24 @@ $clock = [IO.File]::ReadAllText("$local\RelogioMond\dados\config.json") | Conver
 Check 'clock config' ($clock.formato24h -eq $false -and $clock.clima -eq $true -and [math]::Abs($clock.latitude + 8.0539) -lt 0.0001 -and $clock.idioma -eq 'en' -and $clock.iniciarComWindows -eq $false)
 $gear = [IO.File]::ReadAllText("$home2\.gear-hub\settings.json") | ConvertFrom-Json
 Check 'gear hub settings merged' ($gear.ramColor -eq 'fixed:#ff8800' -and $gear.startWithWindows -eq $true -and $gear.language -eq 'en')
+$acervoCfg = [IO.File]::ReadAllText("$home2\.acervo\settings.json") | ConvertFrom-Json
+Check 'acervo settings merged' ($acervoCfg.theme -eq 'x' -and $acervoCfg.startWithWindows -eq $true -and $acervoCfg.language -eq 'en')
+$lumeCfg = [IO.File]::ReadAllText("$box\roaming\Lume\config.json") | ConvertFrom-Json
+Check 'lume config: only Settings.language changed' ($lumeCfg.Width -eq 480 -and $lumeCfg.Settings.alwaysOnTop -eq $true -and $lumeCfg.Settings.language -eq 'en')
 
 # ---- reinstall over it (an update), in English: the cursor backup from the first install must stay, and the
 # shortcuts take the English names in place of the Portuguese ones
 $backupBefore = [IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json")
 [IO.File]::WriteAllText("$local\RelogioMond\dados\keep.txt", 'x')
+# an older Acervo version folder, as Acervo's install.ps1 leaves none behind
+New-Item -ItemType Directory -Force "$local\Acervo\0.9.0" | Out-Null
+[IO.File]::WriteAllText("$local\Acervo\0.9.0\acervo.exe", 'old')
 Check 'reinstall exit 0' ((Run $exe @('--install-silent', "`"$options`"", '--lang', 'en')) -eq 0)
 $names = (Get-ChildItem (Join-Path $box 'startmenu') -Filter *.lnk).Name
-Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 4 -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
+Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 6 -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
 Check 'backup kept on reinstall' ([IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json") -eq $backupBefore)
 Check 'clock dados kept on reinstall' (Test-Path "$local\RelogioMond\dados\keep.txt")
+Check 'older Acervo version folder removed on reinstall' (-not (Test-Path "$local\Acervo\0.9.0") -and (Test-Path "$acervoDir\acervo.exe"))
 
 # ---- uninstall with the copied uninstaller
 Check 'uninstall exit 0' ((Run $un @('--uninstall-silent')) -eq 0)
@@ -144,6 +185,9 @@ Check 'fundo vivo removed' (-not (Test-Path "$local\FundoVivo"))
 Check 'clock removed, dados kept' ((Test-Path "$local\RelogioMond\dados\config.json") -and -not (Test-Path "$local\RelogioMond\app"))
 Check 'cursors removed' (-not (Test-Path "$home2\.ilha-cursors"))
 Check 'gear hub removed' (-not (Test-Path "$local\GearHub"))
+Check 'acervo removed' (-not (Test-Path "$local\Acervo"))
+Check 'lume removed' (-not (Test-Path "$local\Lume"))
+Check 'Run Acervo removed' ($null -eq (RegValue $run 'Acervo'))
 Check 'priority tasks removed' (-not (TaskExists 'Ilha') -and -not (TaskExists 'Fundo Vivo') -and -not (TaskExists 'Gear Hub'))
 Check 'Run entries removed' (($null -eq (RegValue $run 'Ilha')) -and ($null -eq (RegValue $run 'FundoVivo')) -and ($null -eq (RegValue $run 'GearHub')))
 Check 'pointers restored (default)' ((RegValue 'Control Panel\Cursors' 'Arrow') -eq '')
@@ -152,6 +196,8 @@ Check 'Settings > Apps entry removed' ($null -eq (RegValue $uk 'DisplayName'))
 Check 'shortcuts removed' (-not (Get-ChildItem (Join-Path $box 'startmenu') -Filter *.lnk) -and -not (Get-ChildItem (Join-Path $box 'desktop') -Filter *.lnk))
 Check 'ilha settings kept' (Test-Path "$home2\.ilha\config.json")
 Check 'gear hub settings kept' (Test-Path "$home2\.gear-hub\settings.json")
+Check 'acervo data kept (~\.acervo)' (Test-Path "$home2\.acervo\settings.json")
+Check 'lume data kept (%APPDATA%\Lume, %LOCALAPPDATA%\Lume)' ((Test-Path "$box\roaming\Lume\config.json") -and (Test-Path "$box\roaming\Lume\history.json") -and (Test-Path "$box\local\Lume\keep.txt"))
 
 $lines.Add($(if ($failed -eq 0) { 'all passed' } else { "$failed failed" }))
 $lines.Add('')

@@ -4,7 +4,9 @@ namespace DesktopGlowSetup.Core;
 
 /// <summary>
 /// Takes away what this pack installed, and only that: Run entries and shortcuts are removed only when they point
-/// into our folders. The apps' settings stay (~\.ilha, the clock's dados\, %APPDATA%\FundoVivo, ~\.gear-hub) for a reinstall.
+/// into our folders. The apps' settings stay (~\.ilha, the clock's dados\, %APPDATA%\FundoVivo, ~\.gear-hub, Acervo's
+/// hours, collections and settings in ~\.acervo, Lume's history and settings in %APPDATA%\Lume and its sign-ins in
+/// %LOCALAPPDATA%\Lume) for a reinstall.
 /// </summary>
 public sealed class Uninstaller
 {
@@ -69,6 +71,8 @@ public sealed class Uninstaller
             case ComponentId.Relogio: Processes.CloseRelogio(); break;
             case ComponentId.FundoVivo: Processes.CloseFundoVivo(); break;
             case ComponentId.GearHub: Processes.CloseGearHub(); break;
+            case ComponentId.Acervo: Processes.CloseAcervo(); break;
+            case ComponentId.Lume: Processes.CloseLume(); break;
             default:
                 var manifest = Json.Read<CursorManifest>(Path.Combine(folder, Cursors.ManifestName));
                 if (manifest != null)

@@ -41,6 +41,24 @@ public static class Json
         File.WriteAllText(file, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
     }
 
+    /// <summary>The same as <see cref="Merge"/>, for keys one level down, inside the object <paramref name="parent"/>
+    /// (made when it is missing or not an object).</summary>
+    public static void MergeChild(string file, string parent, IReadOnlyDictionary<string, JsonNode?> values)
+    {
+        JsonObject child = new();
+        if (File.Exists(file))
+        {
+            try
+            {
+                if (JsonNode.Parse(File.ReadAllText(file), documentOptions: DocOptions) is JsonObject root && root[parent] is JsonObject existing)
+                    child = (JsonObject)existing.DeepClone();
+            }
+            catch (JsonException) { }
+        }
+        foreach (var (key, value) in values) child[key] = value?.DeepClone();
+        Merge(file, new Dictionary<string, JsonNode?> { [parent] = child });
+    }
+
     public static T? Read<T>(string file) where T : class
     {
         try { return File.Exists(file) ? JsonSerializer.Deserialize<T>(File.ReadAllText(file), Options) : null; }

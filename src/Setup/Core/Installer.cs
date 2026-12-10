@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Microsoft.Win32;
@@ -25,6 +26,8 @@ public static class Names
         ComponentId.Relogio => "RelogioMond",
         ComponentId.FundoVivo => "FundoVivo",
         ComponentId.GearHub => "GearHub",
+        // the same value Acervo's install.ps1 and its own setting write, pointing at acervo-tray.exe
+        ComponentId.Acervo => "Acervo",
         _ => null,
     };
 
@@ -37,6 +40,9 @@ public static class Names
         ComponentId.Relogio => english ? "Mond Clock.lnk" : "Relógio Mond.lnk",
         ComponentId.FundoVivo => english ? "Living Wallpaper.lnk" : "Fundo Vivo.lnk",
         ComponentId.GearHub => english ? "Gear Hub.lnk" : "Central de Periféricos.lnk",
+        // the names their own install.ps1 use; the apps have the same name in both languages
+        ComponentId.Acervo => "Acervo.lnk",
+        ComponentId.Lume => "Lume.lnk",
         _ => null,
     };
 
@@ -107,6 +113,8 @@ public sealed class Installer
                     case ComponentId.Relogio: InstallRelogio(zip); break;
                     case ComponentId.FundoVivo: InstallFundoVivo(zip); break;
                     case ComponentId.GearHub: InstallGearHub(zip); break;
+                    case ComponentId.Acervo: InstallAcervo(zip); break;
+                    case ComponentId.Lume: InstallLume(zip); break;
                     default: InstallCursors(zip); break;
                 }
                 Installed.Add(c);
@@ -142,7 +150,7 @@ public sealed class Installer
 
     double Fraction() => _totalBytes <= 0 ? 0 : Math.Clamp((double)_doneBytes / _totalBytes, 0, 1);
 
-    // ---- the five components
+    // ---- the seven components
 
     void InstallIlha(ZipArchive zip)
     {
@@ -212,6 +220,82 @@ public sealed class Installer
         Shortcuts(ComponentId.GearHub, exe, "", Paths.GearHub, File.Exists(icon) ? icon : exe, Text.T("desc.gearhub"));
     }
 
+    /// <summary>
+    /// Acervo in the layout its own install.ps1 makes, so its assisted updater keeps working: Programs\Acervo\&lt;version&gt;
+    /// with only acervo.exe and acervo-tray.exe, older version folders removed, the Start menu shortcut "Acervo.lnk" and
+    /// the Run value "Acervo" (the tray watcher, quoted, no arguments) pointing into it. An antivirus behaviour detector
+    /// flagged Acervo's exe when Acervo's own updater unpacked and opened it (acervo/CLAUDE.md); this setup doing the
+    /// same was tested on 10/12/2026 and was not flagged (desktop-glow/CLAUDE.md, ferramentas\test-antivirus.ps1).
+    /// </summary>
+    void InstallAcervo(ZipArchive zip)
+    {
+        Processes.CloseAcervo();
+        // the app keeps the Run entry in step with startWithWindows each time it opens
+        Json.Merge(Paths.AcervoConfig, new Dictionary<string, JsonNode?>
+        {
+            ["startWithWindows"] = _o.AcervoStartup,
+            ["language"] = _o.AppLanguage,
+        });
+        string version = _payload.Manifest.Components[Components.Key(ComponentId.Acervo)].Version;
+        string dest = Path.Combine(Paths.Acervo, version);
+        // the package also carries LICENSE and install.ps1; install.ps1 copies only the two exes, and so does this
+        string stage = Path.Combine(Paths.Temp, "acervo");
+        Extract(zip, "acervo/", stage, keep: Array.Empty<string>());
+        Directory.CreateDirectory(dest);
+        foreach (string f in new[] { "acervo.exe", "acervo-tray.exe" })
+        {
+            string from = Path.Combine(stage, f);
+            if (!File.Exists(from)) throw new InvalidDataException("acervo/" + f);
+            Retry(() => File.Copy(from, Path.Combine(dest, f), overwrite: true));
+        }
+        try { Directory.Delete(stage, recursive: true); } catch (Exception e) { Log.Write("acervo stage: " + e.Message); }
+        foreach (string old in Directory.EnumerateDirectories(Paths.Acervo))
+        {
+            string name = Path.GetFileName(old);
+            if (name != version && System.Text.RegularExpressions.Regex.IsMatch(name, @"^\d+\.\d+\.\d+"))
+                try { Directory.Delete(old, recursive: true); } catch (Exception e) { Log.Write($"acervo {name}: {e.Message}"); }
+        }
+
+        string exe = Path.Combine(dest, "acervo.exe");
+        // no priority task: an Acervo update moves the exe to a new version folder and a task would keep the old path
+        Startup(ComponentId.Acervo, _o.AcervoStartup, $"\"{Path.Combine(dest, "acervo-tray.exe")}\"", priority: false);
+        Shortcuts(ComponentId.Acervo, exe, "", dest, exe, Text.T("desc.acervo"));
+        AntivirusProbe(dest);
+    }
+
+    /// <summary>
+    /// ferramentas\test-antivirus.ps1 only (sandbox, DESKTOPGLOW_ACERVO_PROBE set to a folder): this setup itself opens
+    /// the Acervo it just installed, off screen (acervo.exe --shots), the "unpack and open" chain an antivirus behaviour
+    /// detector flagged in Acervo's own updater. The test passes ACERVO_HOME and ACERVO_NO_TRAY in the environment.
+    /// </summary>
+    static void AntivirusProbe(string dest)
+    {
+        string? shots = Environment.GetEnvironmentVariable("DESKTOPGLOW_ACERVO_PROBE");
+        if (!Paths.Sandbox || string.IsNullOrEmpty(shots)) return;
+        var info = new ProcessStartInfo(Path.Combine(dest, "acervo.exe")) { UseShellExecute = false, WorkingDirectory = dest };
+        info.ArgumentList.Add("--shots");
+        info.ArgumentList.Add(shots);
+        try
+        {
+            using var p = Process.Start(info);
+            if (p == null) { Log.Write("probe: acervo did not start"); return; }
+            if (!p.WaitForExit(180_000)) { p.Kill(); Log.Write("probe: acervo still running after 180 s"); return; }
+            Log.Write($"probe: acervo exit {p.ExitCode}");
+        }
+        catch (Exception e) { Log.Write("probe: " + e.Message); }
+    }
+
+    void InstallLume(ZipArchive zip)
+    {
+        Processes.CloseLume();
+        // like its install.ps1: the folder is emptied and refilled; history and settings live in %APPDATA%\Lume
+        Extract(zip, "lume/", Paths.Lume, keep: Array.Empty<string>());
+        Json.MergeChild(Paths.LumeConfig, "Settings", new Dictionary<string, JsonNode?> { ["language"] = _o.AppLanguage });
+        string exe = Path.Combine(Paths.Lume, "Lume.exe");
+        string icon = Path.Combine(Paths.Lume, "icon.ico");
+        Shortcuts(ComponentId.Lume, exe, "", Paths.Lume, File.Exists(icon) ? icon : exe, Text.T("desc.lume"));
+    }
+
     void InstallCursors(ZipArchive zip)
     {
         Extract(zip, "cursors/", Paths.Cursors, keep: new[] { "backup.json" });
@@ -226,13 +310,13 @@ public sealed class Installer
         }
     }
 
-    void Startup(ComponentId c, bool on, string command)
+    void Startup(ComponentId c, bool on, string command, bool priority = true)
     {
         string name = Names.RunValue(c)!;
         if (on) RunEntry.Set(_reg, name, command);
         else RunEntry.RemoveIfOurs(_reg, name, Components.Folder(c));
         // the priority task rides on "start with Windows": no task for an app that does not start with it
-        if (on && _o.Priority)
+        if (on && _o.Priority && priority)
         {
             if (Priority.Set(name, command) is string erro) Log.Write($"{c}: priority task not made ({erro}); it still starts from Run");
         }
@@ -270,6 +354,13 @@ public sealed class Installer
                     case ComponentId.GearHub:
                         // with no argument it opens its window (with --tray it would start hidden in the tray)
                         Processes.Start(Path.Combine(Paths.GearHub, "GearHub.exe"), "", Paths.GearHub);
+                        break;
+                    case ComponentId.Lume:
+                        Processes.Start(Path.Combine(Paths.Lume, "Lume.exe"), "", Paths.Lume);
+                        break;
+                    case ComponentId.Acervo:
+                        // the window; it starts the tray watcher next to it when that is not running
+                        Processes.Start(Path.Combine(Paths.Acervo, _payload.Manifest.Components["acervo"].Version, "acervo.exe"), "", Paths.Acervo);
                         break;
                     case ComponentId.Relogio:
                         if (Prerequisites.FindPythonw() is string pythonw)
