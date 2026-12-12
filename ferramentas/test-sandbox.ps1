@@ -40,11 +40,21 @@ New-Item -ItemType Directory -Force (Join-Path $box 'home\.acervo'), (Join-Path 
 [IO.File]::WriteAllText((Join-Path $box 'roaming\Lume\config.json'), '{ "Settings": { "language": "pt", "alwaysOnTop": true }, "Width": 480 }')
 [IO.File]::WriteAllText((Join-Path $box 'roaming\Lume\history.json'), '[]')
 [IO.File]::WriteAllText((Join-Path $box 'local\Lume\keep.txt'), 'webview profile')
+# Afinador: "restore_point" and the saved originals (store.json) stay; Island Emoji: "imported" stays
+New-Item -ItemType Directory -Force (Join-Path $box 'home\.afinador'), (Join-Path $box 'home\.ilha-emoji') | Out-Null
+[IO.File]::WriteAllText((Join-Path $box 'home\.afinador\settings.json'), '{ "language": "pt", "restore_point": false }')
+[IO.File]::WriteAllText((Join-Path $box 'home\.afinador\store.json'), '{ "originals": {} }')
+[IO.File]::WriteAllText((Join-Path $box 'home\.ilha-emoji\settings.json'), '{ "language": "pt", "imported": "x" }')
+# Island Emoji's own test mode keeps its registry under HKCU\Software\IlhaEmojiTest: removed at the end only if this
+# run made it
+$emojiTestKey = 'HKCU:\Software\IlhaEmojiTest'
+$emojiTestKeyBefore = Test-Path $emojiTestKey
 $env:DESKTOPGLOW_HOME = $box
 
 $options = Join-Path $root 'build\sandbox-options.json'
 $o = [ordered]@{
     ilha = $true; relogio = $true; fundoVivo = $true; cursors = $true; gearHub = $true; acervo = $true; lume = $true
+    afinador = $true; ilhaEmoji = $true; ilhaEmojiApply = $true
     ilhaStartup = $true; ilhaDocked = $true
     relogioStartup = $false; relogio24h = $false; relogioWeather = $true; cityLabel = 'Recife'; latitude = -8.05389; longitude = -34.88111
     cursorScheme = 'white'; fundoVivoStartup = $true; gearHubStartup = $true; acervoStartup = $true
@@ -78,13 +88,24 @@ Check 'gear hub files' ((Test-Path "$local\GearHub\GearHub.exe") -and (Test-Path
 $acervoDir = Get-ChildItem "$local\Acervo" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 Check 'acervo files in Programs\Acervo\<version> (only the two exes)' ($acervoDir -and (Split-Path $acervoDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$acervoDir\acervo.exe") -and (Test-Path "$acervoDir\acervo-tray.exe") -and @(Get-ChildItem $acervoDir).Count -eq 2)
 Check 'lume files' ((Test-Path "$local\Lume\Lume.exe") -and (Test-Path "$local\Lume\icon.ico") -and (Test-Path "$local\Lume\version.json") -and (Test-Path "$local\Lume\tools\update.ps1") -and (Test-Path "$local\Lume\ui\index.html"))
+$afDir = Get-ChildItem "$local\Afinador" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+Check 'afinador files in Programs\Afinador\<version> (only the two exes)' ($afDir -and (Split-Path $afDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$afDir\afinador.exe") -and (Test-Path "$afDir\afinador-bench.exe") -and @(Get-ChildItem $afDir).Count -eq 2)
+$emojiExe = "$local\IlhaEmoji\IlhaEmoji.exe"
+Check 'island emoji files (exe, README, licenses, changelog)' ((Test-Path $emojiExe) -and (Test-Path "$local\IlhaEmoji\LICENSE-GRAPHICS.txt") -and (Test-Path "$local\IlhaEmoji\LICENSE") -and (Test-Path "$local\IlhaEmoji\README.md") -and (Test-Path "$local\IlhaEmoji\CHANGELOG.md"))
+function EmojiState {
+    $env:ILHA_EMOJI_TEST_ROOT = Join-Path $box 'ilha-emoji-test'
+    try { $out = (& $emojiExe status --json | Out-String) } finally { Remove-Item Env:ILHA_EMOJI_TEST_ROOT -ErrorAction SilentlyContinue }
+    try { return ($out | ConvertFrom-Json).state } catch { return "unreadable: $out" }
+}
+$emojiState = EmojiState
+Check "island emoji applied, in its test mode ($emojiState)" ($emojiState -like 'applied*')
 $un = "$local\DesktopGlow\Uninstall.exe"
 Check 'Uninstall.exe written' (Test-Path $un)
 Check 'Uninstall.exe is the checked bare setup' ((Get-FileHash $un).Hash -eq (Get-FileHash $bare).Hash)
 Check 'Uninstall.exe opens (Smart App Control)' ((Run $un @('--ping')) -eq 0)
 Check 'Uninstall.exe has no payload' ((Run $un @('--check-payload')) -eq 4)
 $state = [IO.File]::ReadAllText("$local\DesktopGlow\installed.json") | ConvertFrom-Json
-Check 'installed.json lists 7' (@($state.components.PSObject.Properties).Count -eq 7)
+Check 'installed.json lists 9' (@($state.components.PSObject.Properties).Count -eq 9)
 Check 'legacy: old folder removed' (-not (Test-Path "$local\PacoteWindowsBonito"))
 Check 'legacy: old Settings > Apps entry removed' (-not (Test-Path $oldKey))
 
@@ -95,7 +116,7 @@ Check 'no Run RelogioMond (start with Windows off)' ($null -eq (RegValue $run 'R
 Check 'Run GearHub' ((RegValue $run 'GearHub') -eq "`"$local\GearHub\GearHub.exe`" --tray")
 # the same value Acervo's install.ps1 writes: the tray watcher, quoted, no arguments
 Check 'Run Acervo (the tray watcher)' ((RegValue $run 'Acervo') -eq "`"$acervoDir\acervo-tray.exe`"")
-Check 'no Run for Lume' ($null -eq (RegValue $run 'Lume'))
+Check 'no Run for Lume, Afinador or Island Emoji' (($null -eq (RegValue $run 'Lume')) -and ($null -eq (RegValue $run 'Afinador')) -and ($null -eq (RegValue $run 'IlhaEmoji')))
 function TaskExists([string]$name) {
     # "not found" comes on stderr, which 'Stop' would turn into a fatal error in PowerShell 5.1
     $ErrorActionPreference = 'Continue'
@@ -123,7 +144,7 @@ Check 'uninstall command' ((RegValue $uk 'UninstallString') -eq "`"$un`" --unins
 foreach ($dir in @('startmenu', 'desktop')) {
     $names = (Get-ChildItem (Join-Path $box $dir) -Filter *.lnk).Name
     # Rel*Mond and Central de Perif*ricos: this file stays ASCII (Windows PowerShell reads a file without BOM as ANSI)
-    Check "$dir shortcuts (6)" (@($names).Count -eq 6 -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
+    Check "$dir shortcuts (8)" (@($names).Count -eq 8 -and $names -contains 'Afinador.lnk' -and $names -contains 'Emojis da Ilha.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
 }
 $shell = New-Object -ComObject WScript.Shell
 $clockLnk = Get-ChildItem (Join-Path $box 'startmenu') -Filter 'Rel*Mond.lnk' | Select-Object -First 1
@@ -136,6 +157,10 @@ $acervoLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Acervo.lnk'))
 Check 'acervo shortcut opens acervo.exe, no arguments' ($acervoLnk.TargetPath -eq "$acervoDir\acervo.exe" -and $acervoLnk.Arguments -eq '')
 $lumeLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Lume.lnk'))
 Check 'lume shortcut opens Lume.exe with icon.ico' ($lumeLnk.TargetPath -eq "$local\Lume\Lume.exe" -and $lumeLnk.IconLocation -like "$local\Lume\icon.ico*")
+$afLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Afinador.lnk'))
+Check 'afinador shortcut opens afinador.exe of the version folder' ($afLnk.TargetPath -eq "$afDir\afinador.exe" -and $afLnk.Arguments -eq '' -and $afLnk.WorkingDirectory -eq $afDir)
+$emojiLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Emojis da Ilha.lnk'))
+Check 'island emoji shortcut opens IlhaEmoji.exe' ($emojiLnk.TargetPath -eq $emojiExe -and $emojiLnk.Arguments -eq '')
 
 # ---- open both from what their shortcuts point to, off screen, with their data in throwaway folders inside the box
 # (acervo --shots: its own off-screen photos, no tray; Lume --capture: the real window off screen, demo track)
@@ -149,8 +174,20 @@ try {
     $p = Start-Process $lumeLnk.TargetPath -ArgumentList "--capture `"$png`" --size 440x720 --demo" -WorkingDirectory (Split-Path $lumeLnk.TargetPath) -PassThru
     if (-not $p.WaitForExit(90000)) { $p.Kill() }
     Check 'lume opens from its shortcut (off screen, window captured)' ($p.ExitCode -eq 0 -and (Test-Path $png) -and (Get-Item $png).Length -gt 10000)
+    # afinador --shots: its own off-screen photos, read-only, data in the box
+    $env:AFINADOR_HOME = Join-Path $box 'afinador-data'
+    $shots = Join-Path $box 'afinador-shots'
+    $p = Start-Process $afLnk.TargetPath -ArgumentList "--shots `"$shots`"" -WorkingDirectory $afDir -PassThru
+    if (-not $p.WaitForExit(240000)) { $p.Kill() }
+    Check 'afinador opens from its shortcut (off screen, photos taken)' ($p.ExitCode -eq 0 -and @(Get-ChildItem $shots -Filter *.png -Recurse -ErrorAction SilentlyContinue).Count -ge 3)
+    # island emoji --screenshot: the real window drawn off screen, in its test mode
+    $env:ILHA_EMOJI_TEST_ROOT = Join-Path $box 'ilha-emoji-test'; $env:ILHA_EMOJI_HIDDEN = '1'
+    $shots = Join-Path $box 'emoji-shots'
+    $p = Start-Process $emojiLnk.TargetPath -ArgumentList "--screenshot `"$shots`"" -WorkingDirectory "$local\IlhaEmoji" -PassThru
+    if (-not $p.WaitForExit(120000)) { $p.Kill() }
+    Check 'island emoji opens from its shortcut (off screen, window drawn)' ($p.ExitCode -eq 0 -and @(Get-ChildItem $shots -Filter *.png -ErrorAction SilentlyContinue).Count -ge 1)
 } finally {
-    Remove-Item Env:ACERVO_HOME, Env:ACERVO_NO_TRAY, Env:LUME_HOME -ErrorAction SilentlyContinue
+    Remove-Item Env:ACERVO_HOME, Env:ACERVO_NO_TRAY, Env:LUME_HOME, Env:AFINADOR_HOME, Env:ILHA_EMOJI_TEST_ROOT, Env:ILHA_EMOJI_HIDDEN -ErrorAction SilentlyContinue
 }
 
 $ilha = [IO.File]::ReadAllText("$home2\.ilha\config.json") | ConvertFrom-Json
@@ -163,6 +200,10 @@ $acervoCfg = [IO.File]::ReadAllText("$home2\.acervo\settings.json") | ConvertFro
 Check 'acervo settings merged' ($acervoCfg.theme -eq 'x' -and $acervoCfg.startWithWindows -eq $true -and $acervoCfg.language -eq 'en')
 $lumeCfg = [IO.File]::ReadAllText("$box\roaming\Lume\config.json") | ConvertFrom-Json
 Check 'lume config: only Settings.language changed' ($lumeCfg.Width -eq 480 -and $lumeCfg.Settings.alwaysOnTop -eq $true -and $lumeCfg.Settings.language -eq 'en')
+$afCfg = [IO.File]::ReadAllText("$home2\.afinador\settings.json") | ConvertFrom-Json
+Check 'afinador settings merged' ($afCfg.restore_point -eq $false -and $afCfg.language -eq 'en')
+$emojiCfg = [IO.File]::ReadAllText("$home2\.ilha-emoji\settings.json") | ConvertFrom-Json
+Check 'island emoji settings merged' ($emojiCfg.imported -eq 'x' -and $emojiCfg.language -eq 'en')
 
 # ---- reinstall over it (an update), in English: the cursor backup from the first install must stay, and the
 # shortcuts take the English names in place of the Portuguese ones
@@ -171,12 +212,17 @@ $backupBefore = [IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json")
 # an older Acervo version folder, as Acervo's install.ps1 leaves none behind
 New-Item -ItemType Directory -Force "$local\Acervo\0.9.0" | Out-Null
 [IO.File]::WriteAllText("$local\Acervo\0.9.0\acervo.exe", 'old')
+New-Item -ItemType Directory -Force "$local\Afinador\0.9.0" | Out-Null
+[IO.File]::WriteAllText("$local\Afinador\0.9.0\afinador.exe", 'old')
 Check 'reinstall exit 0' ((Run $exe @('--install-silent', "`"$options`"", '--lang', 'en')) -eq 0)
 $names = (Get-ChildItem (Join-Path $box 'startmenu') -Filter *.lnk).Name
-Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 6 -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
+Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 8 -and $names -contains 'Island Emoji.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
 Check 'backup kept on reinstall' ([IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json") -eq $backupBefore)
 Check 'clock dados kept on reinstall' (Test-Path "$local\RelogioMond\dados\keep.txt")
 Check 'older Acervo version folder removed on reinstall' (-not (Test-Path "$local\Acervo\0.9.0") -and (Test-Path "$acervoDir\acervo.exe"))
+Check 'older Afinador version folder removed on reinstall' (-not (Test-Path "$local\Afinador\0.9.0") -and (Test-Path "$afDir\afinador.exe"))
+Check 'island emoji still applied after the reinstall' ((EmojiState) -like 'applied*')
+Check 'reinstall did not apply the emoji again (already swapped)' (@(Select-String -Path (Join-Path $box 'DesktopGlow\setup.log') -Pattern 'ilha emoji apply:').Count -eq 1)
 
 # ---- uninstall with the copied uninstaller
 Check 'uninstall exit 0' ((Run $un @('--uninstall-silent')) -eq 0)
@@ -187,6 +233,12 @@ Check 'cursors removed' (-not (Test-Path "$home2\.ilha-cursors"))
 Check 'gear hub removed' (-not (Test-Path "$local\GearHub"))
 Check 'acervo removed' (-not (Test-Path "$local\Acervo"))
 Check 'lume removed' (-not (Test-Path "$local\Lume"))
+Check 'afinador removed' (-not (Test-Path "$local\Afinador"))
+Check 'island emoji removed' (-not (Test-Path "$local\IlhaEmoji"))
+$env:ILHA_EMOJI_TEST_ROOT = Join-Path $box 'ilha-emoji-test'
+$reverted = (Get-Content (Join-Path $box 'DesktopGlow\setup.log') -Raw) -match 'ilha emoji revert \(applied[^)]*\): 0'
+Remove-Item Env:ILHA_EMOJI_TEST_ROOT -ErrorAction SilentlyContinue
+Check 'island emoji gave the original back before leaving (revert exit 0)' $reverted
 Check 'Run Acervo removed' ($null -eq (RegValue $run 'Acervo'))
 Check 'priority tasks removed' (-not (TaskExists 'Ilha') -and -not (TaskExists 'Fundo Vivo') -and -not (TaskExists 'Gear Hub'))
 Check 'Run entries removed' (($null -eq (RegValue $run 'Ilha')) -and ($null -eq (RegValue $run 'FundoVivo')) -and ($null -eq (RegValue $run 'GearHub')))
@@ -198,6 +250,8 @@ Check 'ilha settings kept' (Test-Path "$home2\.ilha\config.json")
 Check 'gear hub settings kept' (Test-Path "$home2\.gear-hub\settings.json")
 Check 'acervo data kept (~\.acervo)' (Test-Path "$home2\.acervo\settings.json")
 Check 'lume data kept (%APPDATA%\Lume, %LOCALAPPDATA%\Lume)' ((Test-Path "$box\roaming\Lume\config.json") -and (Test-Path "$box\roaming\Lume\history.json") -and (Test-Path "$box\local\Lume\keep.txt"))
+Check 'afinador data kept (~\.afinador)' ((Test-Path "$home2\.afinador\settings.json") -and (Test-Path "$home2\.afinador\store.json"))
+Check 'island emoji settings kept (~\.ilha-emoji)' (Test-Path "$home2\.ilha-emoji\settings.json")
 
 $lines.Add($(if ($failed -eq 0) { 'all passed' } else { "$failed failed" }))
 $lines.Add('')
@@ -205,6 +259,7 @@ $lines.Add('--- setup.log')
 Get-Content (Join-Path $box 'DesktopGlow\setup.log') -Encoding UTF8 | ForEach-Object { $lines.Add($_) }
 [IO.File]::WriteAllLines($report, $lines)
 Remove-Item $regRoot -Recurse -Force -ErrorAction SilentlyContinue
+if (-not $emojiTestKeyBefore) { Remove-Item $emojiTestKey -Recurse -Force -ErrorAction SilentlyContinue }
 $ErrorActionPreference = 'Continue'  # schtasks says "not found" on stderr
 foreach ($n in @('Ilha', 'Relogio Mond', 'Fundo Vivo', 'Gear Hub')) {
     schtasks /delete /tn "Desktop Glow Sandbox - $n" /f 2>$null | Out-Null

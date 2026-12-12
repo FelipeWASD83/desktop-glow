@@ -1,10 +1,10 @@
-# Builds the setup: gathers the seven apps into one payload zip, compiles the setup window and glues the zip to it.
+# Builds the setup: gathers the nine apps into one payload zip, compiles the setup window and glues the zip to it.
 # Output: dist\DesktopGlow-Setup.exe (the name the site links to; the version is inside it), SHA256.txt next to it.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume] [-Attempts 15]
+# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji] [-Attempts 15]
 #
 # Each app comes from its own release package, the zip its ferramentas\publicar-versao.ps1 -SoGerar writes (the same
-# zip its in-app updater downloads from GitHub; Acervo: tools\publicar-versao.ps1 -SoGerar, Lume:
+# zip its in-app updater downloads from GitHub; Acervo and Afinador: tools\publicar-versao.ps1 -SoGerar, Lume:
 # tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
 # -Rebuild names the app. The fundo-vivo is the exception: its package is read from fundo-vivo\build\release and only
 # built with -Rebuild fundovivo, because its build swaps fundo-vivo\app and closes the Fundo Vivo running from there.
@@ -70,7 +70,7 @@ if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force $payload | Out-Null
 $components = [ordered]@{}
 
-# ---- the seven apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
+# ---- the nine apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
 function Release-Zip([string]$name, [string]$dir, [string]$zipName, [string]$version,
     [string]$script = 'ferramentas\publicar-versao.ps1', [string]$switch = '-SoGerar') {
     $work = Join-Path $build "sources\$name"
@@ -185,6 +185,34 @@ $dest = Expand-Package (Release-Zip 'lume' $lDir "lume-$lVersion.zip" $lVersion 
 foreach ($f in @('Lume.exe', 'Lume.dll', 'icon.ico', 'version.json', 'ui\index.html', 'tools\update.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "lume package without $f" } }
 $components['lume'] = [ordered]@{ version = $lVersion; bytes = (Folder-Bytes $dest) }
 
+# afinador: Rust (egui + wgpu), compiled from its last commit by its own script, two cargo jobs (its build.ps1 does not
+# limit them); Afinador-X.Y.Z-win-x64.zip with the files at the root. The setup copies the two exes into
+# Programs\Afinador\<version>, the layout its install.ps1 makes and its assisted updater expects.
+$afDir = Join-Path $base 'afinador'
+$afVersion = ([regex]::Match([IO.File]::ReadAllText((Join-Path $afDir 'Cargo.toml')), '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')).Groups[1].Value
+if (-not $afVersion) { throw 'afinador: no version in Cargo.toml' }
+$afChangelog = Changelog-Version (Join-Path $afDir 'CHANGELOG.md')
+if ($afChangelog -ne $afVersion) { throw "afinador: CHANGELOG.md is at $afChangelog but Cargo.toml says $afVersion." }
+$oldJobs = $env:CARGO_BUILD_JOBS
+$env:CARGO_BUILD_JOBS = '2'
+try { $afZip = Release-Zip 'afinador' $afDir "Afinador-$afVersion-win-x64.zip" $afVersion 'tools\publicar-versao.ps1' '-SoGerar' }
+finally { $env:CARGO_BUILD_JOBS = $oldJobs }
+$dest = Expand-Package $afZip 'afinador'
+foreach ($f in @('afinador.exe', 'afinador-bench.exe', 'install.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "afinador package without $f" } }
+$components['afinador'] = [ordered]@{ version = $afVersion; bytes = (Folder-Bytes $dest) }
+
+# ilha-emoji: Rust (Win32 + Direct2D), compiled from its last commit by its own script (two jobs at Idle priority);
+# IlhaEmoji-X.Y.Z-win-x64.zip with the files at the root. LICENSE-GRAPHICS.txt carries the Twemoji credit (CC-BY 4.0)
+# and must go along.
+$ieDir = Join-Path $base 'ilha-emoji'
+$ieVersion = ([regex]::Match([IO.File]::ReadAllText((Join-Path $ieDir 'app\Cargo.toml')), '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')).Groups[1].Value
+if (-not $ieVersion) { throw 'ilha-emoji: no version in app\Cargo.toml' }
+$ieChangelog = Changelog-Version (Join-Path $ieDir 'CHANGELOG.md')
+if ($ieChangelog -ne $ieVersion) { throw "ilha-emoji: CHANGELOG.md is at $ieChangelog but app\Cargo.toml says $ieVersion." }
+$dest = Expand-Package (Release-Zip 'ilhaemoji' $ieDir "IlhaEmoji-$ieVersion-win-x64.zip" $ieVersion) 'ilhaemoji'
+foreach ($f in @('IlhaEmoji.exe', 'install.ps1', 'LICENSE-GRAPHICS.txt')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "ilha-emoji package without $f" } }
+$components['ilhaemoji'] = [ordered]@{ version = $ieVersion; bytes = (Folder-Bytes $dest) }
+
 # ---- the app videos the progress screen plays (video\ferramentas\todos.py writes them)
 $vSrc = Join-Path $root 'video\saida\setup'
 $vFiles = @(Get-ChildItem $vSrc -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.mp4', '.jpg' })
@@ -217,7 +245,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion)
+Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7}, afinador {8}, ilha emoji {9})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion, $afVersion, $ieVersion)
 
 # ---- setup window, stamped until Windows accepts it, then glued
 $project = Join-Path $root 'src\Setup\Setup.csproj'

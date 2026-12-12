@@ -7,8 +7,8 @@ public enum Prerequisite { DesktopRuntime, Python, WebView2, VCRuntime }
 
 /// <summary>
 /// What the apps need from the PC: the .NET 10 Desktop Runtime (ilha, clock, Fundo Vivo, Gear Hub, Lume), Python 3.10+
-/// (the clock's launcher, iniciar.pyw), WebView2 (Fundo Vivo, Acervo, Lume; Windows 11 ships it) and the Visual C++
-/// runtime (Acervo's Rust exes). Missing ones are installed with winget.
+/// (the clock's launcher, iniciar.pyw), WebView2 (Fundo Vivo, Lume; Windows 11 ships it) and the Visual C++
+/// runtime (the Rust exes of Acervo, Afinador and Island Emoji). Missing ones are installed with winget.
 /// </summary>
 public static class Prerequisites
 {

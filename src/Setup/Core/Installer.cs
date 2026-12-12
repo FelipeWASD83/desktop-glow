@@ -43,6 +43,9 @@ public static class Names
         // the names their own install.ps1 use; the apps have the same name in both languages
         ComponentId.Acervo => "Acervo.lnk",
         ComponentId.Lume => "Lume.lnk",
+        ComponentId.Afinador => "Afinador.lnk",
+        // the name its install.ps1 gives it: "Emojis da Ilha" on a Portuguese Windows, "Island Emoji" on the others
+        ComponentId.IlhaEmoji => english ? "Island Emoji.lnk" : "Emojis da Ilha.lnk",
         _ => null,
     };
 
@@ -62,6 +65,8 @@ public sealed class Installer
 
     public Dictionary<ComponentId, string> Errors { get; } = new();
     public List<ComponentId> Installed { get; } = new();
+    /// <summary>A line shown under an app that did install, for something the person should know (the emoji swap).</summary>
+    readonly Dictionary<ComponentId, string> _notes = new();
 
     public Installer(Payload payload, InstallOptions options, IUserRegistry reg, IProgressSink sink)
     {
@@ -115,10 +120,12 @@ public sealed class Installer
                     case ComponentId.GearHub: InstallGearHub(zip); break;
                     case ComponentId.Acervo: InstallAcervo(zip); break;
                     case ComponentId.Lume: InstallLume(zip); break;
+                    case ComponentId.Afinador: InstallAfinador(zip); break;
+                    case ComponentId.IlhaEmoji: InstallIlhaEmoji(zip); break;
                     default: InstallCursors(zip); break;
                 }
                 Installed.Add(c);
-                _sink.Component(c, StepState.Done, null);
+                _sink.Component(c, StepState.Done, _notes.GetValueOrDefault(c));
                 Log.Write($"{c}: ok");
             }
             catch (Exception e)
@@ -150,7 +157,7 @@ public sealed class Installer
 
     double Fraction() => _totalBytes <= 0 ? 0 : Math.Clamp((double)_doneBytes / _totalBytes, 0, 1);
 
-    // ---- the seven components
+    // ---- the nine components
 
     void InstallIlha(ZipArchive zip)
     {
@@ -296,6 +303,95 @@ public sealed class Installer
         Shortcuts(ComponentId.Lume, exe, "", Paths.Lume, File.Exists(icon) ? icon : exe, Text.T("desc.lume"));
     }
 
+    /// <summary>
+    /// Afinador in the layout its own install.ps1 makes, so its assisted updater keeps working:
+    /// Programs\Afinador\&lt;version&gt; with only afinador.exe and afinador-bench.exe, older version folders removed, the
+    /// shortcut "Afinador.lnk" (its name in both languages). Like its install.ps1, the pending "measure RAM at the next
+    /// sign-in" task is cancelled (it pointed at a version folder). Nothing in Windows changes until the person picks
+    /// items in the app.
+    /// </summary>
+    void InstallAfinador(ZipArchive zip)
+    {
+        Processes.CloseAfinador();
+        Json.Merge(Paths.AfinadorConfig, new Dictionary<string, JsonNode?> { ["language"] = _o.AppLanguage });
+        string version = _payload.Manifest.Components[Components.Key(ComponentId.Afinador)].Version;
+        string dest = Path.Combine(Paths.Afinador, version);
+        CopyFromPackage(zip, "afinador", dest, new[] { "afinador.exe", "afinador-bench.exe" }, Array.Empty<string>());
+        RemoveOtherVersions(Paths.Afinador, version);
+        Processes.RemoveAfinadorBootTask();
+        string exe = Path.Combine(dest, "afinador.exe");
+        Shortcuts(ComponentId.Afinador, exe, "", dest, exe, Text.T("desc.afinador"));
+    }
+
+    /// <summary>
+    /// Island Emoji where its install.ps1 puts it (Programs\IlhaEmoji: the exe, README, the licenses with the Twemoji
+    /// credit, the changelog) and its shortcut. With "swap the emoji" on, IlhaEmoji.exe apply runs at the end: the
+    /// app asks Windows for permission itself (one prompt) and keeps the original value to give back. Cancelling the
+    /// prompt is not an error: the app is installed and can swap later.
+    /// </summary>
+    void InstallIlhaEmoji(ZipArchive zip)
+    {
+        Processes.CloseIlhaEmoji();
+        // absent = follows Windows (the app does not know "auto")
+        Json.Merge(Paths.IlhaEmojiConfig, new Dictionary<string, JsonNode?> { ["language"] = _o.AppLanguage == "auto" ? null : _o.AppLanguage });
+        CopyFromPackage(zip, "ilhaemoji", Paths.IlhaEmoji, new[] { "IlhaEmoji.exe", "LICENSE-GRAPHICS.txt" }, new[] { "README.md", "LICENSE", "CHANGELOG.md" });
+        string exe = Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe");
+        Shortcuts(ComponentId.IlhaEmoji, exe, "", Paths.IlhaEmoji, exe, Text.T("desc.ilhaemoji"));
+        if (!_o.IlhaEmojiApply) return;
+
+        string state = IlhaEmojiState(exe);
+        if (state is "applied" or "applied-pending-logon") { _notes[ComponentId.IlhaEmoji] = Text.T("note.emojiAlready"); return; }
+        _sink.Overall(Fraction(), Text.T("progress.emoji"));
+        var (code, output) = Processes.RunTool(exe, "apply", IlhaEmojiEnv(), 600_000);
+        Log.Write($"ilha emoji apply: {code} {output}");
+        _notes[ComponentId.IlhaEmoji] = Text.T(code switch { 0 => "note.emojiApplied", 3 => "note.emojiCancelled", _ => "note.emojiFailed" });
+    }
+
+    /// <summary>The app's own test mode in the sandbox (a test registry key and folder, no admin prompt); nothing outside it.</summary>
+    internal static Dictionary<string, string>? IlhaEmojiEnv() =>
+        Paths.Sandbox ? new Dictionary<string, string> { ["ILHA_EMOJI_TEST_ROOT"] = Paths.Ensure(Paths.IlhaEmojiTestRoot) } : null;
+
+    /// <summary>IlhaEmoji.exe status --json: "original", "applied", "applied-pending-logon", "reverted-pending-logon",
+    /// "undone-by-windows" or "broken"; "" when it could not tell.</summary>
+    internal static string IlhaEmojiState(string exe)
+    {
+        if (!File.Exists(exe)) return "";
+        var (code, output) = Processes.RunTool(exe, "status --json", IlhaEmojiEnv(), 30_000);
+        if (code != 0) { Log.Write($"ilha emoji status: {code} {output}"); return ""; }
+        try { return (JsonNode.Parse(output)?["state"]?.GetValue<string>()) ?? ""; }
+        catch (Exception e) { Log.Write("ilha emoji status: " + e.Message + " " + output); return ""; }
+    }
+
+    /// <summary>Unpacks one app's package into the scratch folder and copies only the files its own install.ps1
+    /// copies into <paramref name="dest"/> (the rest of the folder is left as it is, as install.ps1 does).</summary>
+    void CopyFromPackage(ZipArchive zip, string key, string dest, string[] required, string[] optional)
+    {
+        string stage = Path.Combine(Paths.Temp, key);
+        Extract(zip, key + "/", stage, keep: Array.Empty<string>());
+        Directory.CreateDirectory(dest);
+        foreach (string f in required.Concat(optional))
+        {
+            string from = Path.Combine(stage, f);
+            if (!File.Exists(from))
+            {
+                if (required.Contains(f)) throw new InvalidDataException(key + "/" + f);
+                continue;
+            }
+            Retry(() => File.Copy(from, Path.Combine(dest, f), overwrite: true));
+        }
+        try { Directory.Delete(stage, recursive: true); } catch (Exception e) { Log.Write($"{key} stage: {e.Message}"); }
+    }
+
+    static void RemoveOtherVersions(string root, string version)
+    {
+        foreach (string old in Directory.EnumerateDirectories(root))
+        {
+            string name = Path.GetFileName(old);
+            if (name != version && System.Text.RegularExpressions.Regex.IsMatch(name, @"^\d+\.\d+\.\d+"))
+                try { Directory.Delete(old, recursive: true); } catch (Exception e) { Log.Write($"{Path.GetFileName(root)} {name}: {e.Message}"); }
+        }
+    }
+
     void InstallCursors(ZipArchive zip)
     {
         Extract(zip, "cursors/", Paths.Cursors, keep: new[] { "backup.json" });
@@ -357,6 +453,12 @@ public sealed class Installer
                         break;
                     case ComponentId.Lume:
                         Processes.Start(Path.Combine(Paths.Lume, "Lume.exe"), "", Paths.Lume);
+                        break;
+                    case ComponentId.Afinador:
+                        Processes.Start(Path.Combine(Paths.Afinador, _payload.Manifest.Components["afinador"].Version, "afinador.exe"), "", Paths.Afinador);
+                        break;
+                    case ComponentId.IlhaEmoji:
+                        Processes.Start(Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe"), "", Paths.IlhaEmoji);
                         break;
                     case ComponentId.Acervo:
                         // the window; it starts the tray watcher next to it when that is not running

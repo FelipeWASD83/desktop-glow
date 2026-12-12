@@ -13,6 +13,9 @@ $regRoot = 'HKCU:\Software\DesktopGlow-Sandbox'
 if (Test-Path $box) { Remove-Item $box -Recurse -Force }
 if (Test-Path $regRoot) { Remove-Item $regRoot -Recurse -Force }
 $env:DESKTOPGLOW_HOME = $box
+# Island Emoji swaps the emoji in its own test mode here (HKCU\Software\IlhaEmojiTest): removed at the end if new
+$emojiTestKey = 'HKCU:\Software\IlhaEmojiTest'
+$emojiTestKeyBefore = Test-Path $emojiTestKey
 $A = [Windows.Automation.AutomationElement]
 $T = [Windows.Automation.TreeScope]
 $failed = 0
@@ -84,6 +87,8 @@ Check 'cursors installed' (Test-Path "$box\home\.ilha-cursors\white\arrow.cur")
 Check 'gear hub installed' (Test-Path "$local\GearHub\GearHub.exe")
 Check 'acervo installed' (@(Get-ChildItem "$local\Acervo" -Recurse -Filter acervo-tray.exe -ErrorAction SilentlyContinue).Count -eq 1)
 Check 'lume installed' (Test-Path "$local\Lume\Lume.exe")
+Check 'afinador installed' (@(Get-ChildItem "$local\Afinador" -Recurse -Filter afinador.exe -ErrorAction SilentlyContinue).Count -eq 1)
+Check 'island emoji installed' (Test-Path "$local\IlhaEmoji\IlhaEmoji.exe")
 $arrow = (Get-Item -LiteralPath "$regRoot\Control Panel\Cursors").GetValue('Arrow', $null, 'DoNotExpandEnvironmentNames')
 Check 'white scheme applied' ($arrow -like '*\white\arrow.cur')
 
@@ -95,9 +100,10 @@ Click $win 'Desinstalar'
 Click $win 'Fechar' 60000
 $p.WaitForExit(10000) | Out-Null
 Check 'uninstaller closed with exit 0' ($p.HasExited -and $p.ExitCode -eq 0)
-Check 'everything removed' (-not (Test-Path "$local\Ilha") -and -not (Test-Path "$local\RelogioMond\app") -and -not (Test-Path "$box\home\.ilha-cursors") -and -not (Test-Path "$local\GearHub") -and -not (Test-Path "$local\Acervo") -and -not (Test-Path "$local\Lume"))
+Check 'everything removed' (-not (Test-Path "$local\Ilha") -and -not (Test-Path "$local\RelogioMond\app") -and -not (Test-Path "$box\home\.ilha-cursors") -and -not (Test-Path "$local\GearHub") -and -not (Test-Path "$local\Acervo") -and -not (Test-Path "$local\Lume") -and -not (Test-Path "$local\Afinador") -and -not (Test-Path "$local\IlhaEmoji"))
 
 Remove-Item $regRoot -Recurse -Force -ErrorAction SilentlyContinue
+if (-not $emojiTestKeyBefore) { Remove-Item $emojiTestKey -Recurse -Force -ErrorAction SilentlyContinue }
 # the sandbox logon tasks are real tasks: never leave one behind for the next sign-in
 $ErrorActionPreference = 'Continue'  # schtasks says "not found" on stderr
 foreach ($n in @('Ilha', 'Relogio Mond', 'Fundo Vivo', 'Gear Hub')) { schtasks /delete /tn "Desktop Glow Sandbox - $n" /f 2>$null | Out-Null }

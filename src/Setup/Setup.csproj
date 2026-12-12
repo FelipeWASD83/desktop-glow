@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>DesktopGlow</AssemblyName>
     <RootNamespace>DesktopGlowSetup</RootNamespace>
-    <Version>1.6.0</Version>
+    <Version>1.7.0</Version>
     <Product>Desktop Glow</Product>
     <Company>Felipe</Company>
     <Description>Instalador do Desktop Glow</Description>

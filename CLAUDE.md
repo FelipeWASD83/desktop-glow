@@ -2,15 +2,16 @@
 
 **Desktop Glow** (até a 1.2.2, "Pacote Windows Bonito"; nome escolhido por ele em 03/11/2026, domínio desktopglow.com):
 instalador único da `ilha`, do `relogio-mond`, do `fundo-vivo`, do `ilha-cursors`, desde a 1.5.0 do `gear-hub` e,
-desde a 1.6.0, do `acervo` e do `lume` (pedido do Felipe em 02/11/2026: "exe de setup, muitas opções, bonitinho estilo
-ilha com fundo preto e bordas arredondadas"; o Gear Hub entrou em 06/11/2026, "coloca ele no pacote", e o Acervo e o
-Lume em 10/12/2026, "do mesmo jeito"). **Repositório público**
+desde a 1.6.0, do `acervo` e do `lume` e, desde a 1.7.0, do `afinador` e do `ilha-emoji` (pedido do Felipe em
+02/11/2026: "exe de setup, muitas opções, bonitinho estilo ilha com fundo preto e bordas arredondadas"; o Gear Hub
+entrou em 06/11/2026, "coloca ele no pacote", o Acervo e o Lume em 10/12/2026, "do mesmo jeito", e o Afinador e os
+Emojis da Ilha em 11/12/2026, "coloca o emoji e o trem de otimizar no desktopglow"). **Repositório público**
 (`FelipeWASD83/desktop-glow`, MIT, renomeado de `pacote-windows-bonito`; o GitHub redireciona o nome velho), escolha
 dele ao criar. Código e comentários em inglês; README, changelog,
 commits e este arquivo em português. Telas em pt e en, seguindo o Windows (`--lang pt|en` força). **Em inglês os apps têm nome em inglês** (pedido dele
 em 03/11/2026): Island, Mond Clock, Living Wallpaper, Island Cursors, Gear Hub (em pt "Central de Periféricos"),
-inclusive nos atalhos (`Names.ShortcutName`). Acervo e Lume têm o mesmo nome nos dois idiomas (é o que a interface
-deles mostra em inglês).
+inclusive nos atalhos (`Names.ShortcutName`). Acervo, Lume e Afinador têm o mesmo nome nos dois idiomas (é o que a
+interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em inglês.
 
 ## Como é feito
 
@@ -34,15 +35,21 @@ deles mostra em inglês).
   `...\Programs\Acervo\<versão>` (uma pasta por versão, só `acervo.exe` e `acervo-tray.exe`, como o `install.ps1`
   dele; o atualizador assistido de lá conta com isso; reinstalar apaga as outras pastas de versão),
   `...\Programs\Lume` (a pasta do `install.ps1` dele, esvaziada e reenchida; o atualizador troca os arquivos ali),
+  `...\Programs\Afinador\<versão>` (como o Acervo: só `afinador.exe` e `afinador-bench.exe`, as outras pastas de
+  versão apagadas, o que o `install.ps1` e o atualizador assistido dele fazem), `...\Programs\IlhaEmoji` (o
+  `IlhaEmoji.exe` e os documentos que o `install.ps1` copia: README, LICENSE, `LICENSE-GRAPHICS.txt` com o crédito do
+  Twemoji, CHANGELOG),
   `...\Programs\DesktopGlow` (Uninstall.exe e `installed.json`; até a 1.2.2 `PacoteWindowsBonito`, ver "Nome antigo").
 - **Run (HKCU):** `Ilha` = `"Ilha.exe"`, `RelogioMond` = `"pythonw" "iniciar.pyw"`, `FundoVivo` = `"FundoVivo.exe" --engine`,
   `GearHub` = `"GearHub.exe" --tray`, `Acervo` = `"<pasta>\acervo-tray.exe"` (o vigia das horas, sem argumento; o
   mesmo valor que o `install.ps1` e o ajuste de dentro do Acervo gravam). Os mesmos nomes que os apps usam, então não
   duplica com o que eles mesmos gravam. **O Acervo não ganha a tarefa de prioridade:** o atualizador dele troca a pasta
-  de versão, e a tarefa ficaria apontando para a velha (o Run ele mesmo regrava). O Lume não abre com o Windows.
+  de versão, e a tarefa ficaria apontando para a velha (o Run ele mesmo regrava). O Lume, o Afinador e os Emojis da
+  Ilha não abrem com o Windows.
 - **Atalhos:** em pt `Ilha.lnk`, `Relógio Mond.lnk`, `Fundo Vivo.lnk`, `Central de Periféricos.lnk` (os nomes do
   `_organizacao\atalhos` e dos scripts deles); em en `Island.lnk`, `Mond Clock.lnk`, `Living Wallpaper.lnk`,
-  `Gear Hub.lnk`; `Acervo.lnk` e `Lume.lnk` nos dois. Instalar remove o do outro idioma (se for nosso) e desinstalar
+  `Gear Hub.lnk`; `Acervo.lnk`, `Lume.lnk` e `Afinador.lnk` nos dois; `Emojis da Ilha.lnk` / `Island Emoji.lnk` (os
+  nomes do `install.ps1` de lá). Instalar remove o do outro idioma (se for nosso) e desinstalar
   procura os dois. O do Gear Hub usa o `icone.ico` da pasta dele e abre sem argumento (a janela); o `--tray` fica só no
   Run. O do Acervo aponta para `acervo.exe` da pasta de versão, sem argumento (o atualizador dele refaz o atalho para a
   versão nova); o do Lume para `Lume.exe` com o `icon.ico` de lá.
@@ -51,7 +58,9 @@ deles mostra em inglês).
   Gear Hub `~\.gear-hub\settings.json` (`startWithWindows`, `language`: `auto`, `pt` ou `en`, o mesmo `AppLanguage` da
   ilha e do relógio). Ao abrir, o Gear Hub acerta o Run pelo `startWithWindows`. Acervo `~\.acervo\settings.json`
   (`startWithWindows`, `language`, camelCase). Lume `%APPDATA%\Lume\config.json`, com o idioma um nível abaixo
-  (`Settings.language`: `pt` ou `en`; `Json.MergeChild`).
+  (`Settings.language`: `pt` ou `en`; `Json.MergeChild`). Afinador `~\.afinador\settings.json` (`language`: `auto`,
+  `pt` ou `en`, snake_case no resto). Emojis da Ilha `~\.ilha-emoji\settings.json` (`language`: `pt` ou `en`; ele não
+  conhece `auto`, então "Do Windows" apaga a chave).
 - **Cursores:** `Core/Cursors.cs` é o `install.py` em C#: mesmo `backup.json` (`{nome: [dado, tipo]}`, feito uma vez,
   no primeiro install), mesmos nomes de esquema, `SPI_SETCURSORS` no fim. O `manifest.json` do build vai junto para a
   pasta, porque o desinstalador precisa dele.
@@ -67,7 +76,11 @@ deles mostra em inglês).
   cópia aberta, instância única pelo mutex `GearHub.Instance`, e espera até 5 s; o que sobrar é morto), Acervo
   `acervo-tray.exe --quit` de cada pasta de versão (fecha o vigia daquela pasta) e depois a janela do `acervo.exe`
   é pedida para fechar, morto em 4 s, Lume pedindo para a janela fechar (não tem `--quit`; instância única pelo mutex
-  `Local\Lume.Single`), morto em 5 s. Os dois só se estiverem rodando de dentro das pastas deles.
+  `Local\Lume.Single`), morto em 5 s. Os dois só se estiverem rodando de dentro das pastas deles. Afinador: a janela e
+  o `afinador-bench.exe` que rodam de dentro de `Programs\Afinador` são pedidos para fechar e mortos em 2 s (como o
+  `install.ps1` de lá; um worker elevado não dá para matar daqui e fica); a tarefa "medir a RAM no próximo logon"
+  (`\Afinador\Measure boot RAM` ou `\Afinador - Measure boot RAM`) é apagada ao instalar e desinstalar, porque aponta
+  para uma pasta de versão. Emojis da Ilha: `IlhaEmoji.exe --quit`, depois o que sobrar de dentro da pasta.
 - **O build pega cada app do pacote de release dele** (desde a 1.3.0): `publicar-versao.ps1 -SoGerar build\sources\<app>`,
   o mesmo zip que o atualizador de cada app baixa. Fica em cache até a versão mudar ou `-Rebuild <app>`. O zip do
   relógio e o dos cursores têm uma pasta-base (`relogio-mond/`, `ilha-cursors/`) que o `Expand-Package` tira; dos
@@ -84,6 +97,13 @@ deles mostra em inglês).
   `tools\publish-release.ps1 -BuildOnly` (modo criado para isto em 10/12/2026: gera o zip sem publicar,
   `lume-X.Y.Z.zip`); recusa sem `Lume.exe`, `Lume.dll`, `icon.ico`, `version.json`, `ui\index.html` e
   `tools\update.ps1`, e se `version.json`, csproj e changelog discordarem. `-Rebuild acervo,lume` refaz.
+- **Afinador e Emojis da Ilha (1.7.0), Rust, também do último commit:** Afinador pelo `tools\publicar-versao.ps1
+  -SoGerar` (`Afinador-X.Y.Z-win-x64.zip`; o build passa `CARGO_BUILD_JOBS=2`, porque o `build.ps1` de lá não limita);
+  recusa sem `afinador.exe`, `afinador-bench.exe` e `install.ps1`, e se o `Cargo.toml` da raiz e o changelog
+  discordarem. Emojis da Ilha pelo `ferramentas\publicar-versao.ps1 -SoGerar` (`IlhaEmoji-X.Y.Z-win-x64.zip`, dois
+  jobs em prioridade Idle pelo script de lá); recusa sem `IlhaEmoji.exe`, `install.ps1` e `LICENSE-GRAPHICS.txt`, e se
+  o `app\Cargo.toml` e o changelog discordarem. `-Rebuild afinador,ilhaemoji` refaz. Os três exes importam o
+  `VCRUNTIME140.dll` (conferido em 11/12/2026), por isso o Visual C++ é pré-requisito dos dois.
 - **Formato de release comum (03/11/2026):** relógio e cursores têm `versao.json` (`versao`, `repositorio`) e
   `ferramentas\publicar-versao.ps1` que gera `<nome>-<versão>.zip`, o modelo do `clave`. O `build.ps1` lê a versão
   do `versao.json` quando existe (`App-Version`) e recusa se discordar do csproj ou do changelog. A `ilha` tem
@@ -91,13 +111,28 @@ deles mostra em inglês).
   (`build\release\fundo-vivo-X.Y.Z.zip` sem os `.pdb`, só `--quit`). Os quatro seguem o formato, e o `gear-hub` nasceu
   nele (06/11/2026).
 
+## Emojis da Ilha e Afinador mexem no Windows (1.7.0)
+
+- **Emojis da Ilha:** "Trocar os emojis ao instalar" (`IlhaEmojiApply`, ligado por padrão) roda `IlhaEmoji.exe apply`
+  no fim; o próprio app pede o UAC e guarda o valor original em `%ProgramData%\IlhaEmoji`. Código 3 é UAC cancelado:
+  instalado sem trocar, com a nota embaixo do nome (não é falha). Já trocado (`status --json` diz `applied*`), não roda
+  de novo. **Desinstalar roda `revert` antes** (como o `install.ps1 -Remove` de lá): cancelado ou falhou, lança erro e
+  nada do app sai (pasta e atalho ficam para tentar de novo). No sandbox os dois rodam com `ILHA_EMOJI_TEST_ROOT`
+  (`<caixa>\ilha-emoji-test`, registro em `HKCU\Software\IlhaEmojiTest`, sem UAC); os testes apagam essa chave no fim
+  se ela não existia antes. **Nunca rodar o setup fora do sandbox no PC dele sem o OK** (é registro do sistema).
+- **Afinador:** o setup não aplica nada; ele só muda o Windows item por item, pelo próprio app. Desinstalar **não
+  desfaz** o que ele aplicou nem apaga `~\.afinador` (os valores originais ficam lá para uma reinstalação desfazer),
+  igual ao `install.ps1 -Remove` de lá; a linha dele diz isso na tela de desinstalação. Ele consulta o GitHub sozinho
+  ao abrir (a privacidade do site diz isso).
+
 ## Decisões que não se desfazem sem motivo
 
 - **Só remove o que é nosso:** Run e atalho saem só se apontam para dentro das nossas pastas; na desinstalação os
   ponteiros voltam ao backup só se o ponteiro em uso ainda é o nosso (se a pessoa trocou depois, fica o dela).
 - **Desinstalar não apaga configuração** (`~\.ilha`, `dados\` do relógio, `%APPDATA%\FundoVivo`, `~\.gear-hub`,
   `~\.acervo` com as horas, coleções, arte e a chave do SteamGridDB, `%APPDATA%\Lume` com o histórico e os ajustes e
-  `%LOCALAPPDATA%\Lume` com o perfil do WebView2, onde fica o login do Spotify e do Apple Music). A `~\.ilha` tem mais
+  `%LOCALAPPDATA%\Lume` com o perfil do WebView2, onde fica o login do Spotify e do Apple Music, `~\.afinador` com
+  os valores originais e as medições, `~\.ilha-emoji`). A `~\.ilha` tem mais
   que config; apagar por engano doeria.
 - **Aplicar um fundo de exemplo pelo setup ficou de fora** (estava no plano): exigiria repetir a lógica de monitores do
   Fundo Vivo (`Monitors.cs`, id pelo caminho do DisplayConfig) e os exemplos que não reagem a som precisam virar vídeo
@@ -105,7 +140,8 @@ deles mostra em inglês).
 - **Pré-requisitos pelo winget** (`Core/Prerequisites.cs`): `Microsoft.DotNet.DesktopRuntime.10`, `Python.Python.3.13`,
   `Microsoft.EdgeWebView2Runtime` e, desde a 1.6.0, `Microsoft.VCRedist.2015+.x64` (os exes Rust do Acervo ligam no
   runtime do Visual C++; conferido pela chave `VisualStudio\14.0\VC\Runtimes\x64`), com
-  `--accept-package-agreements`. Lume precisa do .NET 10 Desktop Runtime e do WebView2; Acervo do WebView2 e do VC++.
+  `--accept-package-agreements`. Lume precisa do .NET 10 Desktop Runtime e do WebView2; Acervo, Afinador e Emojis da
+  Ilha só do VC++ (o Acervo deixou o WebView2 na 2.0.0, em 11/12/2026).
   A tela avisa antes e dá para desligar. **Não testado de verdade** (o PC dele já tem os quatro).
 - O relógio é aberto com `RELOGIO_PYTHONW` no ambiente: logo depois de instalar o Python, o PATH do processo do setup
   ainda é o velho, e o `InicioAutomatico.cs` do relógio procuraria o pythonw pelo PATH.
@@ -173,7 +209,8 @@ deles mostra em inglês).
 
 - Os 8 vídeos `setup-<app>-<en|pt>` do subprojeto `video/` (ler o `video/CLAUDE.md`) saem em versão leve em
   `video/saida/setup/<app>-<lingua>.mp4` (720p, ~1 MB) com o `.jpg`; o `build.ps1` põe em `videos/` no zip. Sem eles,
-  o setup avisa no build e a tela de progresso fica só com a lista. **O Gear Hub, o Acervo e o Lume não têm vídeo** (`gearhub-pt.mp4` e
+  o setup avisa no build e a tela de progresso fica só com a lista. **O Gear Hub, o Acervo, o Lume, o Afinador e os
+  Emojis da Ilha não têm vídeo** (`gearhub-pt.mp4` e
   `gearhub-en.mp4` não existem): o build avisa por app que falta e o `ExtractVideos` só pula, então a tela toca os dos
   outros escolhidos (e, com só o Gear Hub escolhido, fica só a lista).
 - Ao instalar, `Payload.ExtractVideos` tira os dos apps escolhidos, no idioma da tela, para
@@ -189,11 +226,13 @@ O site mora no projeto **`desktop-glow-site`** (pasta irmã, repositório privad
 baixar aponta para `releases/latest/download/DesktopGlow-Setup.exe`), **este repositório continua público** (release
 de repositório privado não abre para quem visita) e os vídeos saem de `video/saida/` (o `ferramentas/midia.py` de
 lá copia). Ao publicar versão nova do setup, atualizar o texto de versão e tamanho do site junto.
-A página de privacidade do site lista com quem cada um dos sete apps e o instalador conversam pela internet (o Gear Hub
+A página de privacidade do site lista com quem cada um dos nove apps e o instalador conversam pela internet (o Gear Hub
 entrou lá na 1.5.0: só a API do GitHub para atualização, o resto é local; o Acervo e o Lume na 1.6.0, conferidos no
 código em 10/12/2026: Acervo fala com o SteamGridDB só com a chave da pessoa, com a página pública da loja da Steam
 para descrição e gênero, baixa a arte da Epic pelos endereços do catálogo local da Epic e com o GitHub só ao clicar em
-procurar atualização; Lume com os players oficiais do Spotify e do Apple Music embutidos e com o GitHub só ao clicar):
+procurar atualização; Lume com os players oficiais do Spotify e do Apple Music embutidos e com o GitHub só ao clicar;
+na 1.7.0, Afinador com o GitHub ao abrir e as fontes só ao clicar, Emojis da Ilha com o GitHub só ao clicar, e o
+Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano):
 **app que passar a mandar algo novo pela rede (ou parar) obriga a atualizar `privacy.html` de lá.**
 
 ## Testar sem mexer no PC
@@ -206,10 +245,12 @@ procurar atualização; Lume com os players oficiais do Spotify e do Apple Music
   terminal normal** (`run_in_terminal`), não pelo shell do app do Claude: o MSIX virtualiza o HKCU.
 - `--screenshot <pasta> [--lang en]`: cada tela num PNG (2x), com a janela fora de todos os monitores.
 - `ferramentas\test-sandbox.ps1`: instala, reinstala e desinstala (pelo `Uninstall.exe` copiado) numa pasta, e confere
-  70 coisas (arquivos, Run, ponteiros, atalhos nos dois idiomas, configs mescladas, hash do desinstalador, migração do
+  87 coisas (arquivos, Run, ponteiros, atalhos nos dois idiomas, configs mescladas, hash do desinstalador, migração do
   nome antigo, os do Gear Hub, e desde a 1.6.0 os do Acervo e do Lume: só os dois exes na pasta de versão, o Run do
   vigia, a pasta de versão velha apagada, abrir pelo alvo do atalho com `--shots` e `--capture` dentro da caixa, e
-  desinstalar sem tocar `~\.acervo` nem `%APPDATA%\Lume`). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
+  desinstalar sem tocar `~\.acervo` nem `%APPDATA%\Lume`; desde a 1.7.0 os do Afinador e dos Emojis da Ilha: pasta de
+  versão, atalhos, abrir com `--shots` e `--screenshot`, a troca aplicada no modo de teste, não aplicar de novo ao
+  reinstalar e o `revert` antes de desinstalar). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
   PowerShell 5.1 lê sem BOM como ANSI. Relatório em
   `build\sandbox-report.txt`.
 - `ferramentas\test-ui.ps1`: a janela de verdade fora da tela, clicada por UI Automation (desliga o cartão do Fundo
@@ -218,11 +259,11 @@ procurar atualização; Lume com os players oficiais do Spotify e do Apple Music
 - Os dois scripts rodam **num terminal normal**.
 - **Instalar de verdade no PC dele só com o OK dele:** troca os ponteiros, regrava os Run do relógio e do Fundo Vivo
   para as cópias instaladas (hoje apontam para as pastas dos projetos) e fecha a ilha, o relógio, o Fundo Vivo e o Gear
-  Hub, o Acervo e o Lume abertos.
+  Hub, o Acervo e o Lume abertos, e troca os emojis do Windows (registro do sistema, com UAC) se a opção ficar ligada.
 
 ## Comandos
 
-- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume`)
+- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji`)
   → `dist\DesktopGlow-Setup.exe` (nome fixo, é o que o site baixa da release mais nova) e `dist\SHA256.txt`. `build\` e `dist\` ficam fora do git.
 - **Logos (04/11/2026, pedido dele: "melhorar as logos, principalmente a do relógio"; desenho novo, não mais detalhe):**
   a família do Desktop Glow mora em `_organizacao\atalhos\desenhar_icones.py` (`glow_tile`, `island`, `mond_clock`,
@@ -231,7 +272,10 @@ procurar atualização; Lume com os players oficiais do Spotify e do Apple Music
   para `src\Setup\Assets\<app>.png`, `video\public\icones\` e o `img\` do `desktop-glow-site`. O relógio é a lua
   crescente com os ponteiros (Mond é lua em alemão), sem o visualizador. O ícone do Gear Hub (laranja com três sliders)
   não é dessa família: `src\Setup\Assets\gearhub.png` é cópia do `gear-hub\icone\icone.png`. Os do Acervo e do Lume
-  também não: `acervo.png` e `lume.png` são cópias dos ícones dos projetos.
+  também não: `acervo.png` e `lume.png` são cópias dos ícones dos projetos, e `afinador.png` (`afinador\icon\icon.png`)
+  e `ilhaemoji.png` (`ilha-emoji\icone\icone.png`) também.
+- **Com nove apps** (1.7.0) a primeira tela usa ladrilhos de 90 px com ícone de 64 e a lista de progresso ícones de
+  28 com 4 px de folga, para caber.
 - **Com sete apps** os cartões de "O que instalar" e do desinstalador ficam num `ScrollViewer` com a borda esmaecida
   (`CardScroller`), duas colunas que rolam; `--screenshot` grava também `pick-end`. O cartão tem altura fixa (150):
   descrição de quatro linhas corta a linha de tamanho e versão (aconteceu com a do Lume em inglês, encurtada).

@@ -65,6 +65,62 @@ public static class Processes
         WaitOrKill(open, 5000);
     }
 
+    /// <summary>Afinador closes the way its install.ps1 closes it: whatever runs from inside Programs\Afinador (the
+    /// window and the benchmark) is ended. A worker running elevated cannot be ended from here and is left alone.</summary>
+    public static void CloseAfinador()
+    {
+        if (Paths.Sandbox) return;
+        var open = Process.GetProcessesByName("afinador").Concat(Process.GetProcessesByName("afinador-bench"))
+            .Where(p => Paths.IsInside(ImagePath(p.Id), Paths.Afinador)).ToArray();
+        foreach (var p in open) { try { p.CloseMainWindow(); } catch { } }
+        WaitOrKill(open, 2000);
+    }
+
+    /// <summary>Afinador's one-time "measure RAM at the next sign-in" task points at the exe of one version folder:
+    /// its install.ps1 deletes it on every install and on removal, and so does this (both names it uses).</summary>
+    public static void RemoveAfinadorBootTask()
+    {
+        if (Paths.Sandbox) return;
+        foreach (string task in new[] { @"\Afinador\Measure boot RAM", @"\Afinador - Measure boot RAM" })
+            RunAndWait("schtasks.exe", $"/delete /tn \"{task}\" /f", 8000);
+    }
+
+    /// <summary>IlhaEmoji.exe --quit closes its window (the way its install.ps1 does), then whatever is left from
+    /// inside Programs\IlhaEmoji is ended.</summary>
+    public static void CloseIlhaEmoji()
+    {
+        if (Paths.Sandbox) return;
+        string exe = Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe");
+        if (File.Exists(exe)) RunAndWait(exe, "--quit", 6000);
+        var open = Process.GetProcessesByName("IlhaEmoji").Where(p => Paths.IsInside(ImagePath(p.Id), Paths.IlhaEmoji)).ToArray();
+        WaitOrKill(open, 2000);
+    }
+
+    /// <summary>Runs a command-line tool, waits for it and returns its exit code and what it printed. Unlike
+    /// <see cref="Start"/> this also runs in sandbox mode: the caller passes the app's own test switches.</summary>
+    public static (int Code, string Output) RunTool(string exe, string arguments, IDictionary<string, string>? env, int ms)
+    {
+        var info = new ProcessStartInfo(exe, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.GetDirectoryName(exe)!,
+        };
+        if (env != null) foreach (var (k, v) in env) info.Environment[k] = v;
+        using var p = Process.Start(info) ?? throw new InvalidOperationException(exe + " did not start");
+        var stdout = p.StandardOutput.ReadToEndAsync();
+        var stderr = p.StandardError.ReadToEndAsync();
+        if (!p.WaitForExit(ms))
+        {
+            try { p.Kill(); } catch { }
+            return (-1, "timed out");
+        }
+        p.WaitForExit();
+        return (p.ExitCode, (stdout.Result + stderr.Result).Trim());
+    }
+
     /// <summary>The clock is dotnet.exe running RelogioMond.dll, started by pythonw running iniciar.pyw.
     /// RelogioMond.dll --quit (1.5.0, same name as the Fundo Vivo's) closes it like the tray's Quit; older
     /// versions do not know it, so whatever is still running after a few seconds is killed.</summary>

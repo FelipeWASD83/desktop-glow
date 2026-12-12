@@ -34,7 +34,7 @@ public static class SelfTest
         Test("priority: command split and task XML", PriorityTask);
         Test("text: every key exists in both languages", TextKeys);
         Test("shortcut names: one per language, both removable", ShortcutNamesBothLanguages);
-        Test("components: seven, each with its own key, folder and icon", ComponentsDistinct);
+        Test("components: nine, each with its own key, folder and icon", ComponentsDistinct);
 
         try { Directory.Delete(temp, true); } catch { }
         lines.Add(failed == 0 ? "all passed" : $"{failed} failed");
@@ -58,17 +58,27 @@ public static class SelfTest
         Check(Names.ShortcutNames(ComponentId.Acervo).SequenceEqual(new[] { "Acervo.lnk" }) && Names.ShortcutNames(ComponentId.Lume).SequenceEqual(new[] { "Lume.lnk" }), "Acervo and Lume shortcut names");
         Check(Names.RunValue(ComponentId.Acervo) == "Acervo" && !Priority.RunNames.Contains("Acervo"), "Acervo Run value (and no priority task)");
         Check(Names.RunValue(ComponentId.Lume) == null, "Lume does not start with Windows");
+        // the names their install.ps1 give: Afinador is the same in both languages, Island Emoji is not
+        Check(Names.ShortcutNames(ComponentId.Afinador).SequenceEqual(new[] { "Afinador.lnk" }), "Afinador shortcut name");
+        Check(Names.ShortcutName(ComponentId.IlhaEmoji, false) == "Emojis da Ilha.lnk" && Names.ShortcutName(ComponentId.IlhaEmoji, true) == "Island Emoji.lnk"
+            && Names.ShortcutNames(ComponentId.IlhaEmoji).Count() == 2, "Island Emoji shortcut names");
+        Check(Names.RunValue(ComponentId.Afinador) == null && Names.RunValue(ComponentId.IlhaEmoji) == null, "Afinador and Island Emoji do not start with Windows");
     }
 
     static void ComponentsDistinct()
     {
-        Check(Components.All.Length == 7, "seven components");
-        Check(Components.All.Select(Components.Key).Distinct().Count() == 7, "keys repeat");
-        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 7, "folders repeat");
-        Check(Components.All.Select(Components.Icon).Distinct().Count() == 7, "icons repeat");
+        Check(Components.All.Length == 9, "nine components");
+        Check(Components.All.Select(Components.Key).Distinct().Count() == 9, "keys repeat");
+        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 9, "folders repeat");
+        Check(Components.All.Select(Components.Icon).Distinct().Count() == 9, "icons repeat");
+        Check(Components.Folder(ComponentId.Afinador).EndsWith(@"\Programs\Afinador", StringComparison.OrdinalIgnoreCase)
+            && Components.Folder(ComponentId.IlhaEmoji).EndsWith(@"\Programs\IlhaEmoji", StringComparison.OrdinalIgnoreCase), "Afinador and Island Emoji folders (the ones their install.ps1 use)");
+        Check(Components.Needs(ComponentId.Afinador).SequenceEqual(new[] { Prerequisite.VCRuntime })
+            && Components.Needs(ComponentId.IlhaEmoji).SequenceEqual(new[] { Prerequisite.VCRuntime }), "Afinador and Island Emoji prerequisites");
+        Check(new InstallOptions().IlhaEmojiApply, "the emoji swap is on by default");
         Check(Components.Folder(ComponentId.Acervo).EndsWith(@"\Programs\Acervo", StringComparison.OrdinalIgnoreCase)
             && Components.Folder(ComponentId.Lume).EndsWith(@"\Programs\Lume", StringComparison.OrdinalIgnoreCase), "Acervo and Lume folders (the ones their install.ps1 use)");
-        Check(Components.Needs(ComponentId.Acervo).Contains(Prerequisite.WebView2) && Components.Needs(ComponentId.Acervo).Contains(Prerequisite.VCRuntime)
+        Check(Components.Needs(ComponentId.Acervo).SequenceEqual(new[] { Prerequisite.VCRuntime })
             && Components.Needs(ComponentId.Lume).Contains(Prerequisite.DesktopRuntime) && Components.Needs(ComponentId.Lume).Contains(Prerequisite.WebView2), "Acervo and Lume prerequisites");
         Check(Components.Key(ComponentId.GearHub) == "gearhub" && Components.Folder(ComponentId.GearHub).EndsWith(@"\Programs\GearHub", StringComparison.OrdinalIgnoreCase), "Gear Hub key and folder");
         var o = new InstallOptions();

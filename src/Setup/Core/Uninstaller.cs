@@ -6,7 +6,9 @@ namespace DesktopGlowSetup.Core;
 /// Takes away what this pack installed, and only that: Run entries and shortcuts are removed only when they point
 /// into our folders. The apps' settings stay (~\.ilha, the clock's dados\, %APPDATA%\FundoVivo, ~\.gear-hub, Acervo's
 /// hours, collections and settings in ~\.acervo, Lume's history and settings in %APPDATA%\Lume and its sign-ins in
-/// %LOCALAPPDATA%\Lume) for a reinstall.
+/// %LOCALAPPDATA%\Lume, Afinador's original values and measurements in ~\.afinador) for a reinstall. Island Emoji is the
+/// one app whose change to Windows is undone here: the emoji go back to the original before it is removed (its
+/// install.ps1 -Remove does the same), and if that is cancelled nothing of it is removed.
 /// </summary>
 public sealed class Uninstaller
 {
@@ -15,6 +17,7 @@ public sealed class Uninstaller
 
     public Dictionary<ComponentId, string> Errors { get; } = new();
     public List<ComponentId> Removed { get; } = new();
+    readonly Dictionary<ComponentId, string> _notes = new();
 
     public Uninstaller(IUserRegistry reg, IProgressSink sink)
     {
@@ -37,7 +40,7 @@ public sealed class Uninstaller
                 Remove(c);
                 state.Components.Remove(Components.Key(c));
                 Removed.Add(c);
-                _sink.Component(c, StepState.Done, null);
+                _sink.Component(c, StepState.Done, _notes.GetValueOrDefault(c));
             }
             catch (Exception e)
             {
@@ -73,6 +76,16 @@ public sealed class Uninstaller
             case ComponentId.GearHub: Processes.CloseGearHub(); break;
             case ComponentId.Acervo: Processes.CloseAcervo(); break;
             case ComponentId.Lume: Processes.CloseLume(); break;
+            case ComponentId.Afinador:
+                Processes.CloseAfinador();
+                Processes.RemoveAfinadorBootTask();
+                // like its install.ps1 -Remove: what it applied stays applied, and the original values stay in ~\.afinador
+                _notes[c] = Text.T("note.afinadorKept");
+                break;
+            case ComponentId.IlhaEmoji:
+                RevertEmoji(Path.Combine(folder, "IlhaEmoji.exe"));
+                Processes.CloseIlhaEmoji();
+                break;
             default:
                 var manifest = Json.Read<CursorManifest>(Path.Combine(folder, Cursors.ManifestName));
                 if (manifest != null)
@@ -102,6 +115,19 @@ public sealed class Uninstaller
             }
         }
         else DeleteFolder(folder);
+    }
+
+    /// <summary>The emoji go back to the Windows ones before Island Emoji leaves (one admin prompt). Cancelled or
+    /// failed: throws, so nothing of it is removed and the app is still there to try again.</summary>
+    void RevertEmoji(string exe)
+    {
+        string state = Installer.IlhaEmojiState(exe);
+        if (state is "" or "original") return;
+        var (code, output) = Processes.RunTool(exe, "revert", Installer.IlhaEmojiEnv(), 600_000);
+        Log.Write($"ilha emoji revert ({state}): {code} {output}");
+        if (code == 3) throw new OperationCanceledException(Text.T("error.emojiRevertCancelled"));
+        if (code != 0) throw new InvalidOperationException(Text.T("error.emojiRevertFailed"));
+        _notes[ComponentId.IlhaEmoji] = Text.T("note.emojiReverted");
     }
 
     static void DeleteFolder(string folder)

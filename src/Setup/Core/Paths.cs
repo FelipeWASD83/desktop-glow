@@ -38,13 +38,24 @@ public static class Paths
     /// %APPDATA%\Lume, the WebView2 profile (Spotify and Apple Music sign-ins) in %LOCALAPPDATA%\Lume.</summary>
     public static string Lume => Path.Combine(Programs, "Lume");
     public static string LumeConfig => Path.Combine(RoamingAppData, "Lume", "config.json");
+    /// <summary>Afinador's install.ps1 folder: one subfolder per version (Programs\Afinador\1.0.1), like Acervo. The
+    /// original value of everything it changed, its measurements and settings live in ~\.afinador, never here.</summary>
+    public static string Afinador => Path.Combine(Programs, "Afinador");
+    public static string AfinadorConfig => Path.Combine(UserProfile, ".afinador", "settings.json");
+    /// <summary>Island Emoji's install.ps1 folder. What Apply changed lives in %ProgramData%\IlhaEmoji (the app's own).</summary>
+    public static string IlhaEmoji => Path.Combine(Programs, "IlhaEmoji");
+    public static string IlhaEmojiConfig => Path.Combine(UserProfile, ".ilha-emoji", "settings.json");
+    /// <summary>Sandbox only: Island Emoji's own test mode (ILHA_EMOJI_TEST_ROOT), so apply and revert touch a test
+    /// registry key and folder instead of the system font.</summary>
+    public static string IlhaEmojiTestRoot => Path.Combine(Home ?? "", "ilha-emoji-test");
 
     public static string Pack => Path.Combine(Programs, "DesktopGlow");
     public static string Uninstaller => Path.Combine(Pack, "Uninstall.exe");
     public static string StateFile => Path.Combine(Pack, "installed.json");
 
     public static string LogFile => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow", "setup.log");
-    /// <summary>Scratch space of one run (Acervo is unpacked here before its two exes are copied in place).</summary>
+    /// <summary>Scratch space of one run (Acervo, Afinador and Island Emoji are unpacked here before their files are
+    /// copied in place).</summary>
     public static string Temp => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow");
 
     public static string Ensure(string dir)

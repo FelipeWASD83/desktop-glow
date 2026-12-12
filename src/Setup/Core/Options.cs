@@ -1,10 +1,10 @@
 namespace DesktopGlowSetup.Core;
 
-public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume }
+public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume, Afinador, IlhaEmoji }
 
 public static class Components
 {
-    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume };
+    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume, ComponentId.Afinador, ComponentId.IlhaEmoji };
 
     /// <summary>The folder name inside the payload zip and the key in its manifest and in installed.json.</summary>
     public static string Key(ComponentId c) => c switch
@@ -15,6 +15,8 @@ public static class Components
         ComponentId.GearHub => "gearhub",
         ComponentId.Acervo => "acervo",
         ComponentId.Lume => "lume",
+        ComponentId.Afinador => "afinador",
+        ComponentId.IlhaEmoji => "ilhaemoji",
         _ => "cursors",
     };
 
@@ -26,6 +28,8 @@ public static class Components
         ComponentId.GearHub => Paths.GearHub,
         ComponentId.Acervo => Paths.Acervo,
         ComponentId.Lume => Paths.Lume,
+        ComponentId.Afinador => Paths.Afinador,
+        ComponentId.IlhaEmoji => Paths.IlhaEmoji,
         _ => Paths.Cursors,
     };
 
@@ -37,6 +41,8 @@ public static class Components
         ComponentId.GearHub => "gearhub",
         ComponentId.Acervo => "acervo",
         ComponentId.Lume => "lume",
+        ComponentId.Afinador => "afinador",
+        ComponentId.IlhaEmoji => "ilhaemoji",
         _ => "cursores",
     };
 
@@ -47,9 +53,13 @@ public static class Components
         ComponentId.FundoVivo => new[] { Prerequisite.DesktopRuntime, Prerequisite.WebView2 },
         ComponentId.GearHub => new[] { Prerequisite.DesktopRuntime },
         // Rust + Tauri: the window is WebView2; acervo-tray.exe imports vcruntime140.dll (acervo.exe carries its own)
-        ComponentId.Acervo => new[] { Prerequisite.WebView2, Prerequisite.VCRuntime },
+        // the 2.0 window is native (no WebView2 since Acervo 2.0.0); both exes are Rust on the MSVC runtime
+        ComponentId.Acervo => new[] { Prerequisite.VCRuntime },
         // framework-dependent .NET 10 WPF, the page and the Spotify / Apple Music tabs are WebView2
         ComponentId.Lume => new[] { Prerequisite.DesktopRuntime, Prerequisite.WebView2 },
+        // Rust exes built against the MSVC runtime (they import vcruntime140.dll), no WebView
+        ComponentId.Afinador => new[] { Prerequisite.VCRuntime },
+        ComponentId.IlhaEmoji => new[] { Prerequisite.VCRuntime },
         _ => Array.Empty<Prerequisite>(),
     };
 }
@@ -64,6 +74,8 @@ public sealed class InstallOptions
     public bool GearHub { get; set; } = true;
     public bool Acervo { get; set; } = true;
     public bool Lume { get; set; } = true;
+    public bool Afinador { get; set; } = true;
+    public bool IlhaEmoji { get; set; } = true;
 
     public bool IlhaStartup { get; set; } = true;
     /// <summary>false = floating a little below the top edge (the ilha's default); true = glued to the edge, like a notch.</summary>
@@ -86,13 +98,16 @@ public sealed class InstallOptions
     /// <summary>Acervo's tray watcher (it counts the hours played) starts at sign-in.</summary>
     public bool AcervoStartup { get; set; } = true;
 
+    /// <summary>Island Emoji swaps the Windows emoji right after installing (IlhaEmoji.exe apply: one admin prompt).</summary>
+    public bool IlhaEmojiApply { get; set; } = true;
+
     public bool StartMenu { get; set; } = true;
     public bool DesktopShortcuts { get; set; }
     public bool LaunchWhenDone { get; set; } = true;
     public bool InstallMissing { get; set; } = true;
     /// <summary>The apps that start with Windows also get a logon task that opens them first, above normal priority.</summary>
     public bool Priority { get; set; } = true;
-    /// <summary>The language of the ilha, the clock, Gear Hub, Acervo and Lume: "auto" follows Windows, "pt" or "en" fix it.</summary>
+    /// <summary>The language of every app that has one: "auto" follows Windows, "pt" or "en" fix it.</summary>
     public string AppLanguage { get; set; } = "auto";
 
     public bool Wants(ComponentId c) => c switch
@@ -103,6 +118,8 @@ public sealed class InstallOptions
         ComponentId.GearHub => GearHub,
         ComponentId.Acervo => Acervo,
         ComponentId.Lume => Lume,
+        ComponentId.Afinador => Afinador,
+        ComponentId.IlhaEmoji => IlhaEmoji,
         _ => Cursors,
     };
 
@@ -116,6 +133,8 @@ public sealed class InstallOptions
             case ComponentId.GearHub: GearHub = on; break;
             case ComponentId.Acervo: Acervo = on; break;
             case ComponentId.Lume: Lume = on; break;
+            case ComponentId.Afinador: Afinador = on; break;
+            case ComponentId.IlhaEmoji: IlhaEmoji = on; break;
             default: Cursors = on; break;
         }
     }

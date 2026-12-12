@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 (11/12/2026)
+
+**Novo**
+- Oitavo e nono apps no pacote: o **Afinador** (deixa o Windows mais leve para jogar, item por item, com desfazer e um teste para medir antes e depois) e os **Emojis da Ilha** (Island Emoji em inglês: troca os emojis do Windows pelos do Twemoji). Cada um instala na mesma pasta que o instalador dele usa, com o mesmo atalho, então o atualizador de cada um continua funcionando.
+- "Trocar os emojis ao instalar", ligado por padrão em "Do seu jeito": no fim, os Emojis da Ilha aplicam a troca e o Windows pede permissão uma vez. Se você cancelar, o app fica instalado e dá para trocar por ele depois; a tela diz o que aconteceu embaixo do nome.
+- A escolha do idioma em "Últimos detalhes" vale para os dois novos.
+
+**Mudou**
+- Desinstalar os Emojis da Ilha devolve antes os emojis originais do Windows (pede permissão). Se a permissão for cancelada, nada dele é removido e a tela avisa.
+- Desinstalar o Afinador não desfaz o que ele aplicou nem apaga os valores originais guardados; a tela lembra disso. Para desfazer, use Desfazer tudo nele antes.
+- O Acervo 2 não precisa mais do WebView2, só do runtime do Visual C++, que agora também serve ao Afinador e aos Emojis da Ilha.
+- Com nove apps, a primeira tela e a lista da instalação ficaram um pouco mais compactas.
+- Traz a Ilha 4.6.0, o Relógio Mond 1.5.1, o Fundo Vivo 2.10.2, os Cursores da Ilha 1.1.0, a Central de Periféricos 1.4.0, o Acervo 2.2.1, o Lume 1.2.0, o Afinador 1.0.1 e os Emojis da Ilha 1.0.0.
+
 ## 1.6.0 (10/12/2026)
 
 **Novo**
