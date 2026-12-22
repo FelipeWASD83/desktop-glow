@@ -45,6 +45,11 @@ public static class Paths
     /// <summary>Island Emoji's install.ps1 folder. What Apply changed lives in %ProgramData%\IlhaEmoji (the app's own).</summary>
     public static string IlhaEmoji => Path.Combine(Programs, "IlhaEmoji");
     public static string IlhaEmojiConfig => Path.Combine(UserProfile, ".ilha-emoji", "settings.json");
+    /// <summary>Orla's install.ps1 folder: one subfolder per version (Programs\Orla\1.0.0), like Acervo. Settings, spending
+    /// and the encrypted history live in ~\.orla and the keys in Credential Manager (Orla/...), never here.</summary>
+    public static string Orla => Path.Combine(Programs, "Orla");
+    public static string OrlaData => Path.Combine(UserProfile, ".orla");
+    public static string OrlaConfig => Path.Combine(OrlaData, "config.json");
     /// <summary>Sandbox only: Island Emoji's own test mode (ILHA_EMOJI_TEST_ROOT), so apply and revert touch a test
     /// registry key and folder instead of the system font.</summary>
     public static string IlhaEmojiTestRoot => Path.Combine(Home ?? "", "ilha-emoji-test");
@@ -54,7 +59,7 @@ public static class Paths
     public static string StateFile => Path.Combine(Pack, "installed.json");
 
     public static string LogFile => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow", "setup.log");
-    /// <summary>Scratch space of one run (Acervo, Afinador and Island Emoji are unpacked here before their files are
+    /// <summary>Scratch space of one run (Acervo, Afinador, Island Emoji and Orla are unpacked here before their files are
     /// copied in place).</summary>
     public static string Temp => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow");
 

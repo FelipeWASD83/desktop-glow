@@ -8,7 +8,8 @@ namespace DesktopGlowSetup.Core;
 /// hours, collections and settings in ~\.acervo, Lume's history and settings in %APPDATA%\Lume and its sign-ins in
 /// %LOCALAPPDATA%\Lume, Afinador's original values and measurements in ~\.afinador) for a reinstall. Island Emoji is the
 /// one app whose change to Windows is undone here: the emoji go back to the original before it is removed (its
-/// install.ps1 -Remove does the same), and if that is cancelled nothing of it is removed.
+/// install.ps1 -Remove does the same), and if that is cancelled nothing of it is removed. Orla keeps API keys and
+/// conversations: the uninstaller asks about them, and only a yes (<see cref="WipeOrla"/>) deletes them.
 /// </summary>
 public sealed class Uninstaller
 {
@@ -18,6 +19,8 @@ public sealed class Uninstaller
     public Dictionary<ComponentId, string> Errors { get; } = new();
     public List<ComponentId> Removed { get; } = new();
     readonly Dictionary<ComponentId, string> _notes = new();
+    /// <summary>The person answered yes to "delete Orla's keys and history too".</summary>
+    public bool WipeOrla { get; init; }
 
     public Uninstaller(IUserRegistry reg, IProgressSink sink)
     {
@@ -82,6 +85,11 @@ public sealed class Uninstaller
                 // like its install.ps1 -Remove: what it applied stays applied, and the original values stay in ~\.afinador
                 _notes[c] = Text.T("note.afinadorKept");
                 break;
+            case ComponentId.Orla:
+                Processes.CloseOrla();
+                if (WipeOrla) WipeOrlaData(folder);
+                _notes[c] = Text.T(WipeOrla ? "note.orlaWiped" : "note.orlaKept");
+                break;
             case ComponentId.IlhaEmoji:
                 RevertEmoji(Path.Combine(folder, "IlhaEmoji.exe"));
                 Processes.CloseIlhaEmoji();
@@ -115,6 +123,19 @@ public sealed class Uninstaller
             }
         }
         else DeleteFolder(folder);
+    }
+
+    /// <summary>Orla.exe --uninstall-data deletes its own keys (Credential Manager, only Orla/...: the ones of the ilha stay),
+    /// history and settings. It runs before the folder goes. In the sandbox ORLA_HOME sends it to the test folder, and
+    /// with that set it leaves the keys and the Run entry of the PC alone. Failing keeps Orla, so it can be tried again.</summary>
+    static void WipeOrlaData(string folder)
+    {
+        string? exe = Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "Orla.exe", SearchOption.AllDirectories).FirstOrDefault() : null;
+        if (exe == null) throw new InvalidOperationException(Text.T("error.orlaWipe"));
+        var env = Paths.Sandbox ? new Dictionary<string, string> { ["ORLA_HOME"] = Paths.OrlaData } : null;
+        var (code, output) = Processes.RunTool(exe, "--uninstall-data keys history settings", env, 30_000);
+        Log.Write($"orla wipe: {code} {output}");
+        if (code != 0) throw new InvalidOperationException(Text.T("error.orlaWipe"));
     }
 
     /// <summary>The emoji go back to the Windows ones before Island Emoji leaves (one admin prompt). Cancelled or

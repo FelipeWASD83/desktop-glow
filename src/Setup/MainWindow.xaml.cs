@@ -39,6 +39,7 @@ public partial class MainWindow : Window, IProgressSink
     readonly Dictionary<ComponentId, FrameworkElement> _sections = new();
     readonly Dictionary<ComponentId, ProgressRow> _rows = new();
     readonly HashSet<ComponentId> _toRemove = new();
+    bool _wipeOrla;
     PageId _page;
     bool _running, _finished, _failed;
     VideoPanel _video = null!;
@@ -153,6 +154,8 @@ public partial class MainWindow : Window, IProgressSink
             if (File.Exists(Paths.AcervoConfig) && JsonNode.Parse(File.ReadAllText(Paths.AcervoConfig)) is JsonObject acervo
                 && acervo["startWithWindows"] is JsonValue a && a.TryGetValue(out bool acervoStart))
                 _o.AcervoStartup = acervoStart;
+            // Orla keeps this only in the Run entry: installed and without it means the person turned it off
+            if (_state.Has(ComponentId.Orla)) _o.OrlaStartup = new UserRegistry().Get(RunEntry.Key, "Orla") is string;
             var reg = new UserRegistry();
             if (Cursors.InUse(reg, Paths.Cursors))
                 _o.CursorScheme = (reg.Get(Cursors.CursorsKey, "Arrow") as string)?.Contains(@"\white\", StringComparison.OrdinalIgnoreCase) == true ? "white" : "black";
@@ -308,12 +311,12 @@ public partial class MainWindow : Window, IProgressSink
             MaxWidth = 560, Margin = new Thickness(0, 12, 0, 40), HorizontalAlignment = HorizontalAlignment.Center,
         });
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        // nine tiles across the 836 px the page has
+        // ten tiles across the 836 px the page has
         foreach (var c in Components.All)
         {
-            var tile = new StackPanel { Width = 90, Margin = new Thickness(1.5, 0, 1.5, 0) };
-            tile.Children.Add(AppIcon(c, 64));
-            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 13.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
+            var tile = new StackPanel { Width = 81, Margin = new Thickness(1.2, 0, 1.2, 0) };
+            tile.Children.Add(AppIcon(c, 58));
+            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
             var version = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c))?.Version;
             if (version != null) tile.Children.Add(new TextBlock { Text = version, Style = Res("Small"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
             row.Children.Add(tile);
@@ -355,7 +358,7 @@ public partial class MainWindow : Window, IProgressSink
     }
 
     /// <summary>
-    /// Two columns of cards, five rows with nine apps: they scroll, fading out at both edges like the options.
+    /// Two columns of cards, five rows with ten apps: they scroll, fading out at both edges like the options.
     /// </summary>
     static ScrollViewer CardScroller(UniformGrid grid)
     {
@@ -402,6 +405,12 @@ public partial class MainWindow : Window, IProgressSink
         ilha.Add(Row(Text.T("opt.ilhaPos"), Text.T("opt.ilhaPosSub"),
             Segment(new[] { (Text.T("opt.floating"), "float"), (Text.T("opt.docked"), "dock") }, _o.IlhaDocked ? "dock" : "float", v => _o.IlhaDocked = v == "dock")));
         list.Children.Add(ilha.Root);
+
+        // orla
+        var orla = SectionFor(ComponentId.Orla);
+        orla.Add(Row(Text.T("opt.startup"), Text.T("opt.orlaStartupSub"), Switch(_o.OrlaStartup, v => _o.OrlaStartup = v)));
+        orla.Add(new TextBlock { Text = Text.T("opt.orlaNote"), Style = Res("Small"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 6) });
+        list.Children.Add(orla.Root);
 
         // clock
         var clock = SectionFor(ComponentId.Relogio);
@@ -671,6 +680,17 @@ public partial class MainWindow : Window, IProgressSink
             _removeCards[c] = card;
             grid.Children.Add(card);
         }
+        if (_state.Has(ComponentId.Orla))
+        {
+            // Orla keeps API keys and conversations: what happens to them is asked, and keeping is the answer until changed
+            var ask = Row(Text.T("uninstall.orlaWipe"), Text.T("uninstall.orlaWipeSub"), Switch(false, v => _wipeOrla = v));
+            ask.Margin = new Thickness(0, 10, 0, 0);
+            var card = _removeCards[ComponentId.Orla];
+            card.Checked += (_, _) => ask.Visibility = Visibility.Visible;
+            card.Unchecked += (_, _) => ask.Visibility = Visibility.Collapsed;
+            DockPanel.SetDock(ask, Dock.Bottom);
+            dock.Children.Add(ask);
+        }
         dock.Children.Add(CardScroller(grid));
         return dock;
     }
@@ -708,10 +728,11 @@ public partial class MainWindow : Window, IProgressSink
         foreach (var (c, row) in _rows) row.Set(_toRemove.Contains(c) ? StepState.Waiting : StepState.Skipped, null, uninstall: true);
         ShowPage(PageId.Progress, true);
         var which = Components.All.Where(_toRemove.Contains).ToList();
+        bool wipe = _wipeOrla;
         IsleProgress(which.First(), animate: true);
         Task.Run(() =>
         {
-            var u = new Uninstaller(new UserRegistry(), this);
+            var u = new Uninstaller(new UserRegistry(), this) { WipeOrla = wipe };
             try { u.Run(which); }
             catch (Exception e) { Log.Write("uninstall: " + e); u.Errors[which.First()] = e.Message; }
             Dispatcher.BeginInvoke(() => Finish(u.Errors.Count > 0, uninstall: true));
@@ -1062,13 +1083,13 @@ public partial class MainWindow : Window, IProgressSink
 
         public ProgressRow(MainWindow w, ComponentId c)
         {
-            // nine rows have to fit beside the video: 28 px icons, 4 px apart
-            Root = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            // ten rows have to fit beside the video: 26 px icons, 3 px apart
+            Root = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition());
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Root.Children.Add(w.AppIcon(c, 28));
+            Root.Children.Add(w.AppIcon(c, 26));
             var text = new StackPanel { Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(_detail);

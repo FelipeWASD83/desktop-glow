@@ -32,11 +32,11 @@ public static class Silent
         return installer.Errors.Count == 0 ? 0 : 1;
     }
 
-    public static int Uninstall()
+    public static int Uninstall(bool wipeOrla)
     {
         var state = InstalledState.Load();
         var which = Components.All.Where(state.Has).ToList();
-        var u = new Uninstaller(new UserRegistry(), new LogSink());
+        var u = new Uninstaller(new UserRegistry(), new LogSink()) { WipeOrla = wipeOrla };
         u.Run(which);
         return u.Errors.Count == 0 ? 0 : 1;
     }

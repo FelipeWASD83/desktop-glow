@@ -2,7 +2,7 @@
 
 **Desktop Glow** (até a 1.2.2, "Pacote Windows Bonito"; nome escolhido por ele em 03/11/2026, domínio desktopglow.com):
 instalador único da `ilha`, do `relogio-mond`, do `fundo-vivo`, do `ilha-cursors`, desde a 1.5.0 do `gear-hub` e,
-desde a 1.6.0, do `acervo` e do `lume` e, desde a 1.7.0, do `afinador` e do `ilha-emoji` (pedido do Felipe em
+desde a 1.6.0, do `acervo` e do `lume` e, desde a 1.7.0, do `afinador` e do `ilha-emoji` e, desde a 1.8.0, da `orla`, que ficou com o chat de IA da ilha (pedido do Felipe em
 02/11/2026: "exe de setup, muitas opções, bonitinho estilo ilha com fundo preto e bordas arredondadas"; o Gear Hub
 entrou em 06/11/2026, "coloca ele no pacote", o Acervo e o Lume em 10/12/2026, "do mesmo jeito", e o Afinador e os
 Emojis da Ilha em 11/12/2026, "coloca o emoji e o trem de otimizar no desktopglow"). **Repositório público**
@@ -10,7 +10,7 @@ Emojis da Ilha em 11/12/2026, "coloca o emoji e o trem de otimizar no desktopglo
 dele ao criar. Código e comentários em inglês; README, changelog,
 commits e este arquivo em português. Telas em pt e en, seguindo o Windows (`--lang pt|en` força). **Em inglês os apps têm nome em inglês** (pedido dele
 em 03/11/2026): Island, Mond Clock, Living Wallpaper, Island Cursors, Gear Hub (em pt "Central de Periféricos"),
-inclusive nos atalhos (`Names.ShortcutName`). Acervo, Lume e Afinador têm o mesmo nome nos dois idiomas (é o que a
+inclusive nos atalhos (`Names.ShortcutName`). Acervo, Lume, Afinador e Orla têm o mesmo nome nos dois idiomas (é o que a
 interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em inglês.
 
 ## Como é feito
@@ -39,16 +39,17 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   versão apagadas, o que o `install.ps1` e o atualizador assistido dele fazem), `...\Programs\IlhaEmoji` (o
   `IlhaEmoji.exe` e os documentos que o `install.ps1` copia: README, LICENSE, `LICENSE-GRAPHICS.txt` com o crédito do
   Twemoji, CHANGELOG),
+  `...\Programs\Orla\<versão>` (como o Acervo: só o `Orla.exe`, as outras pastas de versão apagadas),
   `...\Programs\DesktopGlow` (Uninstall.exe e `installed.json`; até a 1.2.2 `PacoteWindowsBonito`, ver "Nome antigo").
 - **Run (HKCU):** `Ilha` = `"Ilha.exe"`, `RelogioMond` = `"pythonw" "iniciar.pyw"`, `FundoVivo` = `"FundoVivo.exe" --engine`,
-  `GearHub` = `"GearHub.exe" --tray`, `Acervo` = `"<pasta>\acervo-tray.exe"` (o vigia das horas, sem argumento; o
+  `GearHub` = `"GearHub.exe" --tray`, `Orla` = `"<pasta>\Orla.exe" --startup` (escondida, esperando o atalho), `Acervo` = `"<pasta>\acervo-tray.exe"` (o vigia das horas, sem argumento; o
   mesmo valor que o `install.ps1` e o ajuste de dentro do Acervo gravam). Os mesmos nomes que os apps usam, então não
-  duplica com o que eles mesmos gravam. **O Acervo não ganha a tarefa de prioridade:** o atualizador dele troca a pasta
+  duplica com o que eles mesmos gravam. **O Acervo e a Orla não ganham a tarefa de prioridade:** a atualização deles troca a pasta
   de versão, e a tarefa ficaria apontando para a velha (o Run ele mesmo regrava). O Lume, o Afinador e os Emojis da
   Ilha não abrem com o Windows.
 - **Atalhos:** em pt `Ilha.lnk`, `Relógio Mond.lnk`, `Fundo Vivo.lnk`, `Central de Periféricos.lnk` (os nomes do
   `_organizacao\atalhos` e dos scripts deles); em en `Island.lnk`, `Mond Clock.lnk`, `Living Wallpaper.lnk`,
-  `Gear Hub.lnk`; `Acervo.lnk`, `Lume.lnk` e `Afinador.lnk` nos dois; `Emojis da Ilha.lnk` / `Island Emoji.lnk` (os
+  `Gear Hub.lnk`; `Acervo.lnk`, `Lume.lnk`, `Afinador.lnk` e `Orla.lnk` nos dois; `Emojis da Ilha.lnk` / `Island Emoji.lnk` (os
   nomes do `install.ps1` de lá). Instalar remove o do outro idioma (se for nosso) e desinstalar
   procura os dois. O do Gear Hub usa o `icone.ico` da pasta dele e abre sem argumento (a janela); o `--tray` fica só no
   Run. O do Acervo aponta para `acervo.exe` da pasta de versão, sem argumento (o atualizador dele refaz o atalho para a
@@ -60,7 +61,8 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   (`startWithWindows`, `language`, camelCase). Lume `%APPDATA%\Lume\config.json`, com o idioma um nível abaixo
   (`Settings.language`: `pt` ou `en`; `Json.MergeChild`). Afinador `~\.afinador\settings.json` (`language`: `auto`,
   `pt` ou `en`, snake_case no resto). Emojis da Ilha `~\.ilha-emoji\settings.json` (`language`: `pt` ou `en`; ele não
-  conhece `auto`, então "Do Windows" apaga a chave).
+  conhece `auto`, então "Do Windows" apaga a chave). Orla `~\.orla\config.json` (`lang`: `auto`, `pt` ou `en`); o
+  começar com o Windows dela só existe no Run.
 - **Cursores:** `Core/Cursors.cs` é o `install.py` em C#: mesmo `backup.json` (`{nome: [dado, tipo]}`, feito uma vez,
   no primeiro install), mesmos nomes de esquema, `SPI_SETCURSORS` no fim. O `manifest.json` do build vai junto para a
   pasta, porque o desinstalador precisa dele.
@@ -104,6 +106,11 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   jobs em prioridade Idle pelo script de lá); recusa sem `IlhaEmoji.exe`, `install.ps1` e `LICENSE-GRAPHICS.txt`, e se
   o `app\Cargo.toml` e o changelog discordarem. `-Rebuild afinador,ilhaemoji` refaz. Os três exes importam o
   `VCRUNTIME140.dll` (conferido em 11/12/2026), por isso o Visual C++ é pré-requisito dos dois.
+- **Orla (1.8.0), Rust, também do último commit:** `tools\publish-release.ps1 -BuildOnly` (`Orla-X.Y.Z-win-x64.zip`, três
+  jobs em prioridade baixa); recusa sem `Orla.exe` e `install.ps1`, e se o `Cargo.toml` e o changelog discordarem.
+  `-Rebuild orla` refaz. O runtime do C vai dentro do exe: nenhum pré-requisito.
+- **Orla e ilha andam juntas:** até a 4.7.0 a ilha tem o chat no mesmo Ctrl + Alt + J, então o build **recusa ilha
+  anterior à 4.8.0**. `-Ilha <pasta>` pega a ilha de um worktree, para testar um ramo dela antes de sair.
 - **Formato de release comum (03/11/2026):** relógio e cursores têm `versao.json` (`versao`, `repositorio`) e
   `ferramentas\publicar-versao.ps1` que gera `<nome>-<versão>.zip`, o modelo do `clave`. O `build.ps1` lê a versão
   do `versao.json` quando existe (`App-Version`) e recusa se discordar do csproj ou do changelog. A `ilha` tem
@@ -124,6 +131,14 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   desfaz** o que ele aplicou nem apaga `~\.afinador` (os valores originais ficam lá para uma reinstalação desfazer),
   igual ao `install.ps1 -Remove` de lá; a linha dele diz isso na tela de desinstalação. Ele consulta o GitHub sozinho
   ao abrir (a privacidade do site diz isso).
+
+## Orla guarda chaves e conversas (1.8.0)
+
+- Instalar não toca em chave, histórico nem gasto. Desinstalar **pergunta**: "Apagar também as chaves e o histórico da
+  Orla", desligado por padrão, só na tela quando o cartão dela está marcado (`Uninstaller.WipeOrla`; no silencioso,
+  `--wipe-orla`). Quem apaga é o próprio `Orla.exe --uninstall-data keys history settings`, antes de a pasta sair: só as
+  chaves `Orla/...`, nunca as `Ilha/...`. Falhou, nada dela é removido, para dar para tentar de novo.
+- No sandbox o apagar roda com `ORLA_HOME` na caixa, e com ela a Orla não toca as chaves nem o Run de verdade.
 
 ## Decisões que não se desfazem sem motivo
 
@@ -226,13 +241,14 @@ O site mora no projeto **`desktop-glow-site`** (pasta irmã, repositório privad
 baixar aponta para `releases/latest/download/DesktopGlow-Setup.exe`), **este repositório continua público** (release
 de repositório privado não abre para quem visita) e os vídeos saem de `video/saida/` (o `ferramentas/midia.py` de
 lá copia). Ao publicar versão nova do setup, atualizar o texto de versão e tamanho do site junto.
-A página de privacidade do site lista com quem cada um dos nove apps e o instalador conversam pela internet (o Gear Hub
+A página de privacidade do site lista com quem cada um dos dez apps e o instalador conversam pela internet (o Gear Hub
 entrou lá na 1.5.0: só a API do GitHub para atualização, o resto é local; o Acervo e o Lume na 1.6.0, conferidos no
 código em 10/12/2026: Acervo fala com o SteamGridDB só com a chave da pessoa, com a página pública da loja da Steam
 para descrição e gênero, baixa a arte da Epic pelos endereços do catálogo local da Epic e com o GitHub só ao clicar em
 procurar atualização; Lume com os players oficiais do Spotify e do Apple Music embutidos e com o GitHub só ao clicar;
 na 1.7.0, Afinador com o GitHub ao abrir e as fontes só ao clicar, Emojis da Ilha com o GitHub só ao clicar, e o
-Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano):
+Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano; na 1.8.0, a Orla com a Anthropic ou a
+OpenAI, o ElevenLabs e o Open-Meteo, tudo só quando a pessoa pede, e com o GitHub para a versão nova):
 **app que passar a mandar algo novo pela rede (ou parar) obriga a atualizar `privacy.html` de lá.**
 
 ## Testar sem mexer no PC
@@ -245,12 +261,12 @@ Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano):
   terminal normal** (`run_in_terminal`), não pelo shell do app do Claude: o MSIX virtualiza o HKCU.
 - `--screenshot <pasta> [--lang en]`: cada tela num PNG (2x), com a janela fora de todos os monitores.
 - `ferramentas\test-sandbox.ps1`: instala, reinstala e desinstala (pelo `Uninstall.exe` copiado) numa pasta, e confere
-  87 coisas (arquivos, Run, ponteiros, atalhos nos dois idiomas, configs mescladas, hash do desinstalador, migração do
+  100 coisas (arquivos, Run, ponteiros, atalhos nos dois idiomas, configs mescladas, hash do desinstalador, migração do
   nome antigo, os do Gear Hub, e desde a 1.6.0 os do Acervo e do Lume: só os dois exes na pasta de versão, o Run do
   vigia, a pasta de versão velha apagada, abrir pelo alvo do atalho com `--shots` e `--capture` dentro da caixa, e
   desinstalar sem tocar `~\.acervo` nem `%APPDATA%\Lume`; desde a 1.7.0 os do Afinador e dos Emojis da Ilha: pasta de
   versão, atalhos, abrir com `--shots` e `--screenshot`, a troca aplicada no modo de teste, não aplicar de novo ao
-  reinstalar e o `revert` antes de desinstalar). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
+  reinstalar e o `revert` antes de desinstalar; desde a 1.8.0 os da Orla, com uma segunda volta só dela apagando os dados). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
   PowerShell 5.1 lê sem BOM como ANSI. Relatório em
   `build\sandbox-report.txt`.
 - `ferramentas\test-ui.ps1`: a janela de verdade fora da tela, clicada por UI Automation (desliga o cartão do Fundo
@@ -263,7 +279,7 @@ Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano):
 
 ## Comandos
 
-- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji`)
+- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla`, `-Ilha <pasta>`)
   → `dist\DesktopGlow-Setup.exe` (nome fixo, é o que o site baixa da release mais nova) e `dist\SHA256.txt`. `build\` e `dist\` ficam fora do git.
 - **Logos (04/11/2026, pedido dele: "melhorar as logos, principalmente a do relógio"; desenho novo, não mais detalhe):**
   a família do Desktop Glow mora em `_organizacao\atalhos\desenhar_icones.py` (`glow_tile`, `island`, `mond_clock`,
@@ -273,9 +289,9 @@ Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano):
   crescente com os ponteiros (Mond é lua em alemão), sem o visualizador. O ícone do Gear Hub (laranja com três sliders)
   não é dessa família: `src\Setup\Assets\gearhub.png` é cópia do `gear-hub\icone\icone.png`. Os do Acervo e do Lume
   também não: `acervo.png` e `lume.png` são cópias dos ícones dos projetos, e `afinador.png` (`afinador\icon\icon.png`)
-  e `ilhaemoji.png` (`ilha-emoji\icone\icone.png`) também.
-- **Com nove apps** (1.7.0) a primeira tela usa ladrilhos de 90 px com ícone de 64 e a lista de progresso ícones de
-  28 com 4 px de folga, para caber.
+  e `ilhaemoji.png` (`ilha-emoji\icone\icone.png`) também; `orla.png` é o `orla\assets\icon\orla.png` sem a margem (recorte de 66 a 958) em 512.
+- **Com dez apps** (1.8.0) a primeira tela usa ladrilhos de 81 px com ícone de 58 e a lista de progresso ícones de
+  26 com 3 px de folga, para caber.
 - **Com sete apps** os cartões de "O que instalar" e do desinstalador ficam num `ScrollViewer` com a borda esmaecida
   (`CardScroller`), duas colunas que rolam; `--screenshot` grava também `pick-end`. O cartão tem altura fixa (150):
   descrição de quatro linhas corta a linha de tamanho e versão (aconteceu com a do Lume em inglês, encurtada).

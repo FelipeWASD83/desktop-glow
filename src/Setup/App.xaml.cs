@@ -17,7 +17,7 @@ namespace DesktopGlowSetup;
 ///   --arrow-diff &lt;file.cur&gt;         exit code = per mille of pixels where the arrow in use differs from the file
 ///   --self-test &lt;report&gt;           logic tests with a fake registry and a temp folder
 ///   --install-silent &lt;options.json&gt; install with no window (use with DESKTOPGLOW_HOME to test in a folder)
-///   --uninstall-silent              remove everything installed, no window
+///   --uninstall-silent              remove everything installed, no window (--wipe-orla: with Orla's keys, history and settings)
 ///   --screenshot &lt;folder&gt;           render every screen to PNGs, with no window on the screen
 ///   --offscreen                     open the window outside every monitor (UI Automation tests)
 /// </summary>
@@ -60,7 +60,7 @@ public partial class App : Application
         }
         if (Has("--self-test")) { Shutdown(SelfTest.Run(Arg("--self-test") ?? Path.Combine(Path.GetTempPath(), "desktopglow-selftest.txt"))); return; }
         if (Has("--install-silent")) { Shutdown(Silent.Install(self, Arg("--install-silent"))); return; }
-        if (Has("--uninstall-silent")) { Shutdown(Silent.Uninstall()); return; }
+        if (Has("--uninstall-silent")) { Shutdown(Silent.Uninstall(Has("--wipe-orla"))); return; }
 
         var payload = Payload.Open(self);
         if (Has("--migrate"))

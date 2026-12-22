@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.0 (22/12/2026)
+
+**Novo**
+- Décimo app no pacote: a **Orla**, uma assistente de IA num vidro líquido por cima de tudo. Ctrl + Alt + J abre para escrever, segurar fala, e ela responde ou faz. Usa a chave de quem usa (Claude ou OpenAI, e ElevenLabs para a voz) e explica na primeira abertura o que vai para cada serviço.
+- Em "Do seu jeito", dá para escolher se a Orla começa com o Windows (ligado por padrão, escondida e sem gastar nada até o atalho).
+- Ao desinstalar a Orla, uma opção apaga também as chaves, o histórico e os ajustes dela. Vem desligada: sem ela, tudo isso fica guardado. As chaves da Ilha nunca são tocadas.
+
+**Mudou**
+- O chat de IA da Ilha saiu: quem conversa agora é a Orla, no mesmo atalho. O tradutor da Ilha continua igual.
+- Com dez apps, a primeira tela e a lista da instalação ficaram um pouco mais compactas.
+- Traz a Ilha 4.8.0, a Orla 1.0.0 e o Acervo 2.2.3; os outros continuam nas versões da 1.7.0.
+
 ## 1.7.0 (11/12/2026)
 
 **Novo**

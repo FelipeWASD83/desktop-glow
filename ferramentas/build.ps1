@@ -1,19 +1,21 @@
-# Builds the setup: gathers the nine apps into one payload zip, compiles the setup window and glues the zip to it.
+# Builds the setup: gathers the ten apps into one payload zip, compiles the setup window and glues the zip to it.
 # Output: dist\DesktopGlow-Setup.exe (the name the site links to; the version is inside it), SHA256.txt next to it.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji] [-Attempts 15]
+# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla] [-Ilha <folder>] [-Attempts 15]
 #
 # Each app comes from its own release package, the zip its ferramentas\publicar-versao.ps1 -SoGerar writes (the same
-# zip its in-app updater downloads from GitHub; Acervo and Afinador: tools\publicar-versao.ps1 -SoGerar, Lume:
-# tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
+# zip its in-app updater downloads from GitHub; Acervo and Afinador: tools\publicar-versao.ps1 -SoGerar, Lume
+# and Orla: tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
 # -Rebuild names the app. The fundo-vivo is the exception: its package is read from fundo-vivo\build\release and only
 # built with -Rebuild fundovivo, because its build swaps fundo-vivo\app and closes the Fundo Vivo running from there.
+#
+# -Ilha takes the ilha from another folder: a worktree of it, to try the setup before a branch of the ilha is released.
 #
 # Smart App Control judges each new binary by its hash and sometimes refuses one that just came out of the compiler.
 # Each attempt gets a random stamp in the version (SourceRevisionId), which changes the hash; the bare setup is run
 # with --ping (that exact file becomes Uninstall.exe) and the glued one with --check-payload. If Windows refuses
 # either, another stamp is drawn.
-param([string[]]$Rebuild = @(), [int]$Attempts = 15)
+param([string[]]$Rebuild = @(), [int]$Attempts = 15, [string]$Ilha = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $base = Split-Path -Parent $root
@@ -70,7 +72,7 @@ if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force $payload | Out-Null
 $components = [ordered]@{}
 
-# ---- the nine apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
+# ---- the ten apps, each from its own release package (publicar-versao.ps1 -SoGerar, the format the clave started)
 function Release-Zip([string]$name, [string]$dir, [string]$zipName, [string]$version,
     [string]$script = 'ferramentas\publicar-versao.ps1', [string]$switch = '-SoGerar') {
     $work = Join-Path $build "sources\$name"
@@ -100,8 +102,10 @@ function Expand-Package([string]$zip, [string]$name, [string]$inner = '') {
 }
 
 # ilha: the public build, without the private modules; Ilha-X.Y.Z.zip with the files at the root
-$ilhaDir = Join-Path $base 'ilha'
+$ilhaDir = if ($Ilha) { (Resolve-Path $Ilha).Path } else { Join-Path $base 'ilha' }
 $ilhaVersion = App-Version $ilhaDir (Csproj-Version (Join-Path $ilhaDir 'src\Ilha\Ilha.csproj'))
+# until 4.7.0 the ilha has the AI chat, on the shortcut Orla uses (Ctrl + Alt + J): both in one setup would fight for it
+if ([version]$ilhaVersion -lt [version]'4.8.0') { throw "The ilha is at $ilhaVersion and Orla goes with 4.8.0 or later (the one without the AI chat). Merge its branch without-chat, or pass -Ilha with a worktree of it." }
 $dest = Expand-Package (Release-Zip 'ilha' $ilhaDir "Ilha-$ilhaVersion.zip" $ilhaVersion) 'ilha'
 foreach ($f in @('Ilha.exe', 'icone.ico', 'pacote.json')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "ilha package without $f" } }
 $components['ilha'] = [ordered]@{ version = $ilhaVersion; bytes = (Folder-Bytes $dest) }
@@ -213,6 +217,17 @@ $dest = Expand-Package (Release-Zip 'ilhaemoji' $ieDir "IlhaEmoji-$ieVersion-win
 foreach ($f in @('IlhaEmoji.exe', 'install.ps1', 'LICENSE-GRAPHICS.txt')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "ilha-emoji package without $f" } }
 $components['ilhaemoji'] = [ordered]@{ version = $ieVersion; bytes = (Folder-Bytes $dest) }
 
+# orla: Rust (Direct3D 11), compiled from its last commit by its own script with few jobs; Orla-X.Y.Z-win-x64.zip with the
+# files at the root. The setup copies the exe into Programs\Orla\<version>, the layout its install.ps1 makes.
+$oDir = Join-Path $base 'orla'
+$oVersion = ([regex]::Match([IO.File]::ReadAllText((Join-Path $oDir 'Cargo.toml')), '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')).Groups[1].Value
+if (-not $oVersion) { throw 'orla: no version in Cargo.toml' }
+$oChangelog = Changelog-Version (Join-Path $oDir 'CHANGELOG.md')
+if ($oChangelog -ne $oVersion) { throw "orla: CHANGELOG.md is at $oChangelog but Cargo.toml says $oVersion." }
+$dest = Expand-Package (Release-Zip 'orla' $oDir "Orla-$oVersion-win-x64.zip" $oVersion 'tools\publish-release.ps1' '-BuildOnly') 'orla'
+foreach ($f in @('Orla.exe', 'install.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "orla package without $f" } }
+$components['orla'] = [ordered]@{ version = $oVersion; bytes = (Folder-Bytes $dest) }
+
 # ---- the app videos the progress screen plays (video\ferramentas\todos.py writes them)
 $vSrc = Join-Path $root 'video\saida\setup'
 $vFiles = @(Get-ChildItem $vSrc -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.mp4', '.jpg' })
@@ -245,7 +260,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7}, afinador {8}, ilha emoji {9})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion, $afVersion, $ieVersion)
+Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7}, afinador {8}, ilha emoji {9}, orla {10})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion, $afVersion, $ieVersion, $oVersion)
 
 # ---- setup window, stamped until Windows accepts it, then glued
 $project = Join-Path $root 'src\Setup\Setup.csproj'

@@ -28,6 +28,8 @@ public static class Names
         ComponentId.GearHub => "GearHub",
         // the same value Acervo's install.ps1 and its own setting write, pointing at acervo-tray.exe
         ComponentId.Acervo => "Acervo",
+        // the same value Orla's install.ps1 and its own setting write
+        ComponentId.Orla => "Orla",
         _ => null,
     };
 
@@ -44,6 +46,7 @@ public static class Names
         ComponentId.Acervo => "Acervo.lnk",
         ComponentId.Lume => "Lume.lnk",
         ComponentId.Afinador => "Afinador.lnk",
+        ComponentId.Orla => "Orla.lnk",
         // the name its install.ps1 gives it: "Emojis da Ilha" on a Portuguese Windows, "Island Emoji" on the others
         ComponentId.IlhaEmoji => english ? "Island Emoji.lnk" : "Emojis da Ilha.lnk",
         _ => null,
@@ -122,6 +125,7 @@ public sealed class Installer
                     case ComponentId.Lume: InstallLume(zip); break;
                     case ComponentId.Afinador: InstallAfinador(zip); break;
                     case ComponentId.IlhaEmoji: InstallIlhaEmoji(zip); break;
+                    case ComponentId.Orla: InstallOrla(zip); break;
                     default: InstallCursors(zip); break;
                 }
                 Installed.Add(c);
@@ -157,7 +161,7 @@ public sealed class Installer
 
     double Fraction() => _totalBytes <= 0 ? 0 : Math.Clamp((double)_doneBytes / _totalBytes, 0, 1);
 
-    // ---- the nine components
+    // ---- the ten components
 
     void InstallIlha(ZipArchive zip)
     {
@@ -324,6 +328,25 @@ public sealed class Installer
     }
 
     /// <summary>
+    /// Orla in the layout its own install.ps1 makes, so its assisted updater keeps working: Programs\Orla\&lt;version&gt;
+    /// with only Orla.exe, older version folders removed, the shortcut "Orla.lnk" (its name in both languages) and the Run
+    /// value "Orla" (--startup: it waits in the background). Settings, history and keys are never touched by an install.
+    /// </summary>
+    void InstallOrla(ZipArchive zip)
+    {
+        Processes.CloseOrla();
+        Json.Merge(Paths.OrlaConfig, new Dictionary<string, JsonNode?> { ["lang"] = _o.AppLanguage });
+        string version = _payload.Manifest.Components[Components.Key(ComponentId.Orla)].Version;
+        string dest = Path.Combine(Paths.Orla, version);
+        CopyFromPackage(zip, "orla", dest, new[] { "Orla.exe" }, Array.Empty<string>());
+        RemoveOtherVersions(Paths.Orla, version);
+        string exe = Path.Combine(dest, "Orla.exe");
+        // no priority task: an update moves the exe to a new version folder and a task would keep the old path
+        Startup(ComponentId.Orla, _o.OrlaStartup, $"\"{exe}\" --startup", priority: false);
+        Shortcuts(ComponentId.Orla, exe, "", dest, exe, Text.T("desc.orla"));
+    }
+
+    /// <summary>
     /// Island Emoji where its install.ps1 puts it (Programs\IlhaEmoji: the exe, README, the licenses with the Twemoji
     /// credit, the changelog) and its shortcut. With "swap the emoji" on, IlhaEmoji.exe apply runs at the end: the
     /// app asks Windows for permission itself (one prompt) and keeps the original value to give back. Cancelling the
@@ -456,6 +479,10 @@ public sealed class Installer
                         break;
                     case ComponentId.Afinador:
                         Processes.Start(Path.Combine(Paths.Afinador, _payload.Manifest.Components["afinador"].Version, "afinador.exe"), "", Paths.Afinador);
+                        break;
+                    case ComponentId.Orla:
+                        // with no argument it opens in front, on the first time with the page that explains it
+                        Processes.Start(Path.Combine(Paths.Orla, _payload.Manifest.Components["orla"].Version, "Orla.exe"), "", Paths.Orla);
                         break;
                     case ComponentId.IlhaEmoji:
                         Processes.Start(Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe"), "", Paths.IlhaEmoji);
