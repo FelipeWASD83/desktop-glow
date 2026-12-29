@@ -197,8 +197,8 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   cópia com `--tray` sai calada); depois dela, subir a versão de lá e refazer o setup. Descartado: `StartupDelayInMSec` (acelera os 16 programas, não os nossos) e IFEO (HKLM, pede
   administrador, e valeria para todo `dotnet.exe`).
 - **Desligar "iniciar com o Windows" dentro do app não desliga a tarefa** (descoberto em 29/12/2026: o Fundo Vivo seguia
-  abrindo no logon com o Run já apagado). Corrigido no Fundo Vivo 2.10.3, que liga e desliga as duas coisas. Pelo código,
-  a `ilha` (`Inicio.cs`) e o `relogio-mond` (`InicioAutomatico.cs`) ainda só mexem no Run.
+  abrindo no logon com o Run já apagado). Corrigido no Fundo Vivo 2.10.3, no Relógio Mond 1.5.2 e na Ilha
+  4.9.1 (ramo `without-chat`), que ligam e desligam as duas coisas. O `gear-hub` não foi conferido.
 - **No relógio a prioridade fica no `pythonw`**: o `dotnet` filho nasce normal, porque o Windows só passa a prioridade
   do pai quando ela é abaixo do normal. Ele ganha a saída antecipada, não a CPU.
 - `--prioridade ligar|desligar` faz o mesmo a partir do que está no Run agora (no PC dele o relógio e o Fundo Vivo
