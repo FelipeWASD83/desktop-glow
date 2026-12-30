@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.1 (30/12/2026)
+
+**Mudou**
+- Traz o Leme 3.3.0: tirou o mouse de cima, ele fecha sozinho, e a volta para o canto ficou mais rápida.
+
+**Corrigido**
+- Traz a Central de Periféricos 1.4.1: desligar "Abrir com o Windows" dentro dela agora vale também para a tarefa que este instalador cria.
+
 ## 1.9.0 (30/12/2026)
 
 **Novo**
