@@ -33,6 +33,7 @@ public static class Text
         ["app.lume"] = ("Lume", "Lume"),
         ["app.afinador"] = ("Afinador", "Afinador"),
         ["app.orla"] = ("Orla", "Orla"),
+        ["app.leme"] = ("Leme", "Leme"),
         ["app.ilhaemoji"] = ("Emojis da Ilha", "Island Emoji"),
 
         ["desc.ilha"] = ("A Dynamic Island no topo da tela: música, placar do jogo ao vivo, timer, clima e avisos.",
@@ -56,6 +57,8 @@ public static class Text
 
         ["desc.orla"] = ("Uma assistente de IA num vidro líquido: aperte Ctrl + Alt + J, fale ou escreva, e ela responde ou faz.",
             "An AI assistant in liquid glass: press Ctrl + Alt + J, speak or type, and it answers or gets it done."),
+        ["desc.leme"] = ("Uma central de controle em vidro líquido: passe o mouse no canto e mude som, brilho e conexões.",
+            "A control center in liquid glass: move the mouse to the corner for sound, brightness and connections."),
 
         ["prereq.DesktopRuntime"] = (".NET 10", ".NET 10"),
         ["prereq.Python"] = ("Python", "Python"),
@@ -74,8 +77,8 @@ public static class Text
         ["win.close"] = ("Fechar", "Close"),
 
         ["welcome.title"] = ("Desktop Glow", "Desktop Glow"),
-        ["welcome.sub"] = ("A ilha, a assistente, o relógio, os cursores, o fundo animado, a central dos periféricos, a estante de jogos, o player de música, o otimizador e os emojis, instalados de uma vez.",
-            "The island, the assistant, the clock, the cursors, the wallpaper, the gear hub, the game shelf, the music player, the tuner and the emoji, installed in one go."),
+        ["welcome.sub"] = ("A ilha, a assistente, a central de controle, o relógio, os cursores, o fundo animado, a central dos periféricos, a estante de jogos, o player de música, o otimizador e os emojis, instalados de uma vez.",
+            "The island, the assistant, the control center, the clock, the cursors, the wallpaper, the gear hub, the game shelf, the music player, the tuner and the emoji, installed in one go."),
         ["welcome.foot"] = ("Versão {0}  ·  instala só para você; só a troca dos emojis pede permissão do Windows",
             "Version {0}  ·  installs for you only; only the emoji swap asks Windows for permission"),
 
@@ -99,6 +102,9 @@ public static class Text
         ["opt.orlaStartupSub"] = ("Fica escondida, sem gastar nada, esperando o atalho", "Stays hidden, using nothing, waiting for its shortcut"),
         ["opt.orlaNote"] = ("Ela usa a sua chave da Anthropic ou da OpenAI (e a do ElevenLabs para a voz): na primeira abertura, explica o que vai para cada serviço.",
             "It uses your own Anthropic or OpenAI key (and an ElevenLabs one for the voice): the first time it opens, it explains what goes to each service."),
+        ["opt.lemeStartupSub"] = ("Fica escondido, esperando o canto ou o atalho", "Stays hidden, waiting for the corner or its shortcut"),
+        ["opt.lemeNote"] = ("Abre com o mouse no canto de cima, à direita, ou com Ctrl + Alt + X. Com algo em tela cheia, o canto não abre. Dá para mudar em Opções, dentro dele.",
+            "It opens with the mouse in the top right corner, or with Ctrl + Alt + X. The corner waits while an app is in full screen. Change it in Options."),
         ["opt.emojiApply"] = ("Trocar os emojis ao instalar", "Swap the emoji when installing"),
         ["opt.emojiApplySub"] = ("O Windows pede permissão uma vez. Volta ao original pelo app ou desinstalando",
             "Windows asks for permission once. Back to the original from the app or by uninstalling"),

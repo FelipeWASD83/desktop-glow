@@ -49,6 +49,9 @@ New-Item -ItemType Directory -Force (Join-Path $box 'home\.afinador'), (Join-Pat
 New-Item -ItemType Directory -Force (Join-Path $box 'home\.orla\history') | Out-Null
 [IO.File]::WriteAllText((Join-Path $box 'home\.orla\config.json'), '{ "lang": "pt", "frost": 0.6 }')
 [IO.File]::WriteAllText((Join-Path $box 'home\.orla\spending.json'), '{}')
+# Leme: the arrangement stays, the setup writes only "language"
+New-Item -ItemType Directory -Force (Join-Path $box 'home\.leme') | Out-Null
+[IO.File]::WriteAllText((Join-Path $box 'home\.leme\settings.json'), '{ "language": "pt", "from_corner": false, "layout": [["sound", "full"]] }')
 # Island Emoji's own test mode keeps its registry under HKCU\Software\IlhaEmojiTest: removed at the end only if this
 # run made it
 $emojiTestKey = 'HKCU:\Software\IlhaEmojiTest'
@@ -58,7 +61,7 @@ $env:DESKTOPGLOW_HOME = $box
 $options = Join-Path $root 'build\sandbox-options.json'
 $o = [ordered]@{
     ilha = $true; relogio = $true; fundoVivo = $true; cursors = $true; gearHub = $true; acervo = $true; lume = $true
-    afinador = $true; ilhaEmoji = $true; ilhaEmojiApply = $true; orla = $true; orlaStartup = $true
+    afinador = $true; ilhaEmoji = $true; ilhaEmojiApply = $true; orla = $true; orlaStartup = $true; leme = $true; lemeStartup = $true
     ilhaStartup = $true; ilhaDocked = $true
     relogioStartup = $false; relogio24h = $false; relogioWeather = $true; cityLabel = 'Recife'; latitude = -8.05389; longitude = -34.88111
     cursorScheme = 'white'; fundoVivoStartup = $true; gearHubStartup = $true; acervoStartup = $true
@@ -96,6 +99,8 @@ $afDir = Get-ChildItem "$local\Afinador" -Directory -ErrorAction SilentlyContinu
 Check 'afinador files in Programs\Afinador\<version> (only the two exes)' ($afDir -and (Split-Path $afDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$afDir\afinador.exe") -and (Test-Path "$afDir\afinador-bench.exe") -and @(Get-ChildItem $afDir).Count -eq 2)
 $orlaDir = Get-ChildItem "$local\Orla" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 Check 'orla files in Programs\Orla\<version> (only the exe)' ($orlaDir -and (Split-Path $orlaDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$orlaDir\Orla.exe") -and @(Get-ChildItem $orlaDir).Count -eq 1)
+$lemeDir = Get-ChildItem "$local\Leme" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+Check 'leme files in Programs\Leme\<version> (only the exe)' ($lemeDir -and (Split-Path $lemeDir -Leaf) -match '^\d+\.\d+\.\d+$' -and (Test-Path "$lemeDir\Leme.exe") -and @(Get-ChildItem $lemeDir).Count -eq 1)
 $emojiExe = "$local\IlhaEmoji\IlhaEmoji.exe"
 Check 'island emoji files (exe, README, licenses, changelog)' ((Test-Path $emojiExe) -and (Test-Path "$local\IlhaEmoji\LICENSE-GRAPHICS.txt") -and (Test-Path "$local\IlhaEmoji\LICENSE") -and (Test-Path "$local\IlhaEmoji\README.md") -and (Test-Path "$local\IlhaEmoji\CHANGELOG.md"))
 function EmojiState {
@@ -111,7 +116,7 @@ Check 'Uninstall.exe is the checked bare setup' ((Get-FileHash $un).Hash -eq (Ge
 Check 'Uninstall.exe opens (Smart App Control)' ((Run $un @('--ping')) -eq 0)
 Check 'Uninstall.exe has no payload' ((Run $un @('--check-payload')) -eq 4)
 $state = [IO.File]::ReadAllText("$local\DesktopGlow\installed.json") | ConvertFrom-Json
-Check 'installed.json lists 10' (@($state.components.PSObject.Properties).Count -eq 10)
+Check 'installed.json lists 11' (@($state.components.PSObject.Properties).Count -eq 11)
 Check 'legacy: old folder removed' (-not (Test-Path "$local\PacoteWindowsBonito"))
 Check 'legacy: old Settings > Apps entry removed' (-not (Test-Path $oldKey))
 
@@ -124,6 +129,8 @@ Check 'Run GearHub' ((RegValue $run 'GearHub') -eq "`"$local\GearHub\GearHub.exe
 Check 'Run Acervo (the tray watcher)' ((RegValue $run 'Acervo') -eq "`"$acervoDir\acervo-tray.exe`"")
 # the same value Orla's install.ps1 and its own setting write
 Check 'Run Orla (hidden, waiting for its shortcut)' ((RegValue $run 'Orla') -eq "`"$orlaDir\Orla.exe`" --startup")
+# the same value Leme's install.ps1 and its own setting write
+Check 'Run Leme (hidden, waiting for the corner)' ((RegValue $run 'Leme') -eq "`"$lemeDir\Leme.exe`" --startup")
 Check 'no Run for Lume, Afinador or Island Emoji' (($null -eq (RegValue $run 'Lume')) -and ($null -eq (RegValue $run 'Afinador')) -and ($null -eq (RegValue $run 'IlhaEmoji')))
 function TaskExists([string]$name) {
     # "not found" comes on stderr, which 'Stop' would turn into a fatal error in PowerShell 5.1
@@ -133,7 +140,7 @@ function TaskExists([string]$name) {
 }
 Check 'priority tasks for the apps that start with Windows' ((TaskExists 'Ilha') -and (TaskExists 'Fundo Vivo') -and (TaskExists 'Gear Hub'))
 Check 'no priority task for the clock (start with Windows off)' (-not (TaskExists 'Relogio Mond'))
-Check 'no priority task for Acervo and Orla (their updates move the exe)' (-not (TaskExists 'Acervo') -and -not (TaskExists 'Orla'))
+Check 'no priority task for Acervo, Orla and Leme (their updates move the exe)' (-not (TaskExists 'Acervo') -and -not (TaskExists 'Orla') -and -not (TaskExists 'Leme'))
 $ErrorActionPreference = 'Continue'
 schtasks /query /tn 'PWB-Sandbox Ilha' 2>&1 | Out-Null
 Check 'legacy: old priority task removed' ($LASTEXITCODE -ne 0)
@@ -152,7 +159,7 @@ Check 'uninstall command' ((RegValue $uk 'UninstallString') -eq "`"$un`" --unins
 foreach ($dir in @('startmenu', 'desktop')) {
     $names = (Get-ChildItem (Join-Path $box $dir) -Filter *.lnk).Name
     # Rel*Mond and Central de Perif*ricos: this file stays ASCII (Windows PowerShell reads a file without BOM as ANSI)
-    Check "$dir shortcuts (9)" (@($names).Count -eq 9 -and $names -contains 'Orla.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Emojis da Ilha.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
+    Check "$dir shortcuts (10)" (@($names).Count -eq 10 -and $names -contains 'Leme.lnk' -and $names -contains 'Orla.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Emojis da Ilha.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Ilha.lnk' -and $names -contains 'Fundo Vivo.lnk' -and (@($names | Where-Object { $_ -like 'Rel*Mond.lnk' }).Count -eq 1) -and (@($names | Where-Object { $_ -like 'Central de Perif*ricos.lnk' }).Count -eq 1))
 }
 $shell = New-Object -ComObject WScript.Shell
 $clockLnk = Get-ChildItem (Join-Path $box 'startmenu') -Filter 'Rel*Mond.lnk' | Select-Object -First 1
@@ -170,6 +177,12 @@ $env:ORLA_HOME = Join-Path $box 'orla-data'
 Check 'orla opens from its folder and stays there' ((Run "$orlaDir\Orla.exe" @('--quit')) -eq 0 -and (Test-Path "$orlaDir\Orla.exe"))
 Remove-Item Env:ORLA_HOME
 Check 'orla shortcut opens Orla.exe of the version folder' ($orlaLnk.TargetPath -eq "$orlaDir\Orla.exe" -and $orlaLnk.Arguments -eq '')
+$lemeLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Leme.lnk'))
+# with LEME_HOME it is another Leme, and never speaks to the one the person uses
+$env:LEME_HOME = Join-Path $box 'leme-data'
+Check 'leme opens from its folder and stays there' ((Run "$lemeDir\Leme.exe" @('--quit')) -eq 0 -and (Test-Path "$lemeDir\Leme.exe"))
+Remove-Item Env:LEME_HOME
+Check 'leme shortcut opens Leme.exe of the version folder' ($lemeLnk.TargetPath -eq "$lemeDir\Leme.exe" -and $lemeLnk.Arguments -eq '')
 $lumeLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Lume.lnk'))
 Check 'lume shortcut opens Lume.exe with icon.ico' ($lumeLnk.TargetPath -eq "$local\Lume\Lume.exe" -and $lumeLnk.IconLocation -like "$local\Lume\icon.ico*")
 $afLnk = $shell.CreateShortcut((Join-Path $box 'startmenu\Afinador.lnk'))
@@ -215,6 +228,8 @@ $acervoCfg = [IO.File]::ReadAllText("$home2\.acervo\settings.json") | ConvertFro
 Check 'acervo settings merged' ($acervoCfg.theme -eq 'x' -and $acervoCfg.startWithWindows -eq $true -and $acervoCfg.language -eq 'en')
 $orlaCfg = [IO.File]::ReadAllText("$home2\.orla\config.json") | ConvertFrom-Json
 Check 'orla settings merged' ($orlaCfg.frost -eq 0.6 -and $orlaCfg.lang -eq 'en')
+$lemeCfg = [IO.File]::ReadAllText("$home2\.leme\settings.json") | ConvertFrom-Json
+Check 'leme settings merged' ($lemeCfg.from_corner -eq $false -and $lemeCfg.layout[0][0] -eq 'sound' -and $lemeCfg.language -eq 'en')
 $lumeCfg = [IO.File]::ReadAllText("$box\roaming\Lume\config.json") | ConvertFrom-Json
 Check 'lume config: only Settings.language changed' ($lumeCfg.Width -eq 480 -and $lumeCfg.Settings.alwaysOnTop -eq $true -and $lumeCfg.Settings.language -eq 'en')
 $afCfg = [IO.File]::ReadAllText("$home2\.afinador\settings.json") | ConvertFrom-Json
@@ -233,14 +248,17 @@ New-Item -ItemType Directory -Force "$local\Afinador\0.9.0" | Out-Null
 [IO.File]::WriteAllText("$local\Afinador\0.9.0\afinador.exe", 'old')
 New-Item -ItemType Directory -Force "$local\Orla\0.9.0" | Out-Null
 [IO.File]::WriteAllText("$local\Orla\0.9.0\Orla.exe", 'old')
+New-Item -ItemType Directory -Force "$local\Leme\0.9.0" | Out-Null
+[IO.File]::WriteAllText("$local\Leme\0.9.0\Leme.exe", 'old')
 Check 'reinstall exit 0' ((Run $exe @('--install-silent', "`"$options`"", '--lang', 'en')) -eq 0)
 $names = (Get-ChildItem (Join-Path $box 'startmenu') -Filter *.lnk).Name
-Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 9 -and $names -contains 'Orla.lnk' -and $names -contains 'Island Emoji.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
+Check 'English shortcuts replace the Portuguese ones' (@($names).Count -eq 10 -and $names -contains 'Leme.lnk' -and $names -contains 'Orla.lnk' -and $names -contains 'Island Emoji.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
 Check 'backup kept on reinstall' ([IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json") -eq $backupBefore)
 Check 'clock dados kept on reinstall' (Test-Path "$local\RelogioMond\dados\keep.txt")
 Check 'older Acervo version folder removed on reinstall' (-not (Test-Path "$local\Acervo\0.9.0") -and (Test-Path "$acervoDir\acervo.exe"))
 Check 'older Afinador version folder removed on reinstall' (-not (Test-Path "$local\Afinador\0.9.0") -and (Test-Path "$afDir\afinador.exe"))
 Check 'older Orla version folder removed on reinstall' (-not (Test-Path "$local\Orla\0.9.0") -and (Test-Path "$orlaDir\Orla.exe"))
+Check 'older Leme version folder removed on reinstall' (-not (Test-Path "$local\Leme\0.9.0") -and (Test-Path "$lemeDir\Leme.exe"))
 Check 'island emoji still applied after the reinstall' ((EmojiState) -like 'applied*')
 Check 'reinstall did not apply the emoji again (already swapped)' (@(Select-String -Path (Join-Path $box 'DesktopGlow\setup.log') -Pattern 'ilha emoji apply:').Count -eq 1)
 
@@ -256,6 +274,7 @@ Check 'lume removed' (-not (Test-Path "$local\Lume"))
 Check 'afinador removed' (-not (Test-Path "$local\Afinador"))
 Check 'orla removed' (-not (Test-Path "$local\Orla"))
 Check 'Run Orla removed' ($null -eq (RegValue $run 'Orla'))
+Check 'leme removed, with its Run entry' (-not (Test-Path "$local\Leme") -and $null -eq (RegValue $run 'Leme'))
 Check 'island emoji removed' (-not (Test-Path "$local\IlhaEmoji"))
 $env:ILHA_EMOJI_TEST_ROOT = Join-Path $box 'ilha-emoji-test'
 $reverted = (Get-Content (Join-Path $box 'DesktopGlow\setup.log') -Raw) -match 'ilha emoji revert \(applied[^)]*\): 0'
@@ -276,9 +295,11 @@ Check 'afinador data kept (~\.afinador)' ((Test-Path "$home2\.afinador\settings.
 Check 'island emoji settings kept (~\.ilha-emoji)' (Test-Path "$home2\.ilha-emoji\settings.json")
 Check 'orla data kept (~\.orla)' ((Test-Path "$home2\.orla\config.json") -and (Test-Path "$home2\.orla\spending.json") -and (Test-Path "$home2\.orla\history"))
 
+Check 'leme settings kept (~\.leme)' (Test-Path "$home2\.leme\settings.json")
+
 # ---- only Orla again, and this time the answer to "delete the keys and the history?" is yes (in the sandbox ORLA_HOME
 # points at the box, and with it Orla.exe leaves the keys and the Run entry of this PC alone)
-$only = [ordered]@{ ilha = $false; relogio = $false; fundoVivo = $false; cursors = $false; gearHub = $false; acervo = $false; lume = $false; afinador = $false; ilhaEmoji = $false; orla = $true; orlaStartup = $false; launchWhenDone = $false }
+$only = [ordered]@{ ilha = $false; relogio = $false; fundoVivo = $false; cursors = $false; gearHub = $false; acervo = $false; lume = $false; afinador = $false; ilhaEmoji = $false; leme = $false; orla = $true; orlaStartup = $false; launchWhenDone = $false }
 [IO.File]::WriteAllText($options, ($only | ConvertTo-Json))
 Check 'orla alone: install exit 0' ((Run $exe @('--install-silent', "`"$options`"", '--lang', 'pt')) -eq 0)
 Check 'orla alone: no Run entry when start with Windows is off' ((Test-Path "$orlaDir\Orla.exe") -and $null -eq (RegValue $run 'Orla'))

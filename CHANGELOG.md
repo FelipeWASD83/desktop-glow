@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.9.0 (30/12/2026)
+
+**Novo**
+- Décimo primeiro app no pacote: o **Leme**, uma central de controle em vidro líquido. Passe o mouse no canto de cima, à direita, ou aperte Ctrl + Alt + X: som, música, brilho, conexões, foco, energia e os outros apps do pacote num painel só. Você arruma os blocos do seu jeito.
+- Em "Do seu jeito", dá para escolher se o Leme começa com o Windows (ligado por padrão, escondido).
+- Com o Leme aberto, dá para voltar a um dos últimos wallpapers do Fundo Vivo, ligar um timer ou um foco da Ilha, trocar o perfil dos periféricos, abrir um jogo do Acervo, esconder o Relógio Mond e chamar a Orla. App que você não instalou não aparece nele.
+
+**Mudou**
+- Com onze apps, os ícones da primeira tela ficaram um pouco menores.
+- Desinstalar o Leme guarda a arrumação dos blocos e os ajustes, para o caso de você instalar de novo.
+- Traz a Ilha 4.10.0, a Orla 1.4.0, o Leme 3.2.0, o Relógio Mond 1.6.0, o Fundo Vivo 2.11.0, o Acervo 2.4.1 e o Afinador 1.1.0; os outros continuam nas versões da 1.7.0.
+
+**Corrigido**
+- Desligar "começar com o Windows" na Ilha, no Relógio Mond ou no Fundo Vivo agora vale também para a tarefa que este instalador cria. Antes ela continuava abrindo o app.
+
 ## 1.8.0 (22/12/2026)
 
 **Novo**

@@ -107,6 +107,17 @@ public static class Processes
         WaitOrKill(open, 2000);
     }
 
+    /// <summary>Leme.exe --quit asks the running copy to save and leave (one per person); what is still running from inside
+    /// Programs\Leme after that is ended.</summary>
+    public static void CloseLeme()
+    {
+        if (Paths.Sandbox || !Directory.Exists(Paths.Leme)) return;
+        foreach (string exe in Directory.EnumerateFiles(Paths.Leme, "Leme.exe", SearchOption.AllDirectories).Take(1))
+            RunAndWait(exe, "--quit", 8000);
+        var open = Process.GetProcessesByName("Leme").Where(p => Paths.IsInside(ImagePath(p.Id), Paths.Leme)).ToArray();
+        WaitOrKill(open, 2000);
+    }
+
     /// <summary>Runs a command-line tool, waits for it and returns its exit code and what it printed. Unlike
     /// <see cref="Start"/> this also runs in sandbox mode: the caller passes the app's own test switches.</summary>
     public static (int Code, string Output) RunTool(string exe, string arguments, IDictionary<string, string>? env, int ms)

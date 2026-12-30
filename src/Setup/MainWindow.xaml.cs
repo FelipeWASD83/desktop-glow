@@ -156,6 +156,8 @@ public partial class MainWindow : Window, IProgressSink
                 _o.AcervoStartup = acervoStart;
             // Orla keeps this only in the Run entry: installed and without it means the person turned it off
             if (_state.Has(ComponentId.Orla)) _o.OrlaStartup = new UserRegistry().Get(RunEntry.Key, "Orla") is string;
+            // and so does Leme
+            if (_state.Has(ComponentId.Leme)) _o.LemeStartup = new UserRegistry().Get(RunEntry.Key, "Leme") is string;
             var reg = new UserRegistry();
             if (Cursors.InUse(reg, Paths.Cursors))
                 _o.CursorScheme = (reg.Get(Cursors.CursorsKey, "Arrow") as string)?.Contains(@"\white\", StringComparison.OrdinalIgnoreCase) == true ? "white" : "black";
@@ -311,11 +313,11 @@ public partial class MainWindow : Window, IProgressSink
             MaxWidth = 560, Margin = new Thickness(0, 12, 0, 40), HorizontalAlignment = HorizontalAlignment.Center,
         });
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        // ten tiles across the 836 px the page has
+        // eleven tiles across the 836 px the page has
         foreach (var c in Components.All)
         {
-            var tile = new StackPanel { Width = 81, Margin = new Thickness(1.2, 0, 1.2, 0) };
-            tile.Children.Add(AppIcon(c, 58));
+            var tile = new StackPanel { Width = 75, Margin = new Thickness(0.5, 0, 0.5, 0) };
+            tile.Children.Add(AppIcon(c, 54));
             tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
             var version = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c))?.Version;
             if (version != null) tile.Children.Add(new TextBlock { Text = version, Style = Res("Small"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
@@ -358,7 +360,7 @@ public partial class MainWindow : Window, IProgressSink
     }
 
     /// <summary>
-    /// Two columns of cards, five rows with ten apps: they scroll, fading out at both edges like the options.
+    /// Two columns of cards, six rows with eleven apps: they scroll, fading out at both edges like the options.
     /// </summary>
     static ScrollViewer CardScroller(UniformGrid grid)
     {
@@ -411,6 +413,12 @@ public partial class MainWindow : Window, IProgressSink
         orla.Add(Row(Text.T("opt.startup"), Text.T("opt.orlaStartupSub"), Switch(_o.OrlaStartup, v => _o.OrlaStartup = v)));
         orla.Add(new TextBlock { Text = Text.T("opt.orlaNote"), Style = Res("Small"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 6) });
         list.Children.Add(orla.Root);
+
+        // leme
+        var leme = SectionFor(ComponentId.Leme);
+        leme.Add(Row(Text.T("opt.startup"), Text.T("opt.lemeStartupSub"), Switch(_o.LemeStartup, v => _o.LemeStartup = v)));
+        leme.Add(new TextBlock { Text = Text.T("opt.lemeNote"), Style = Res("Small"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 6) });
+        list.Children.Add(leme.Root);
 
         // clock
         var clock = SectionFor(ComponentId.Relogio);

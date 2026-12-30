@@ -1,12 +1,13 @@
 # Desktop Glow
 
-Um instalador só para dez apps que deixam o Windows com a cara da ilha (até a 1.2.2 se chamava Pacote Windows
+Um instalador só para onze apps que deixam o Windows com a cara da ilha (até a 1.2.2 se chamava Pacote Windows
 Bonito). Site: [desktopglow.com](https://desktopglow.com).
 
 | App | O que é |
 |---|---|
 | [Ilha](https://github.com/FelipeWASD83/ilha) (Island) | A Dynamic Island do iPhone no topo da tela: música, placar do jogo ao vivo, timer, clima, foco e avisos |
 | [Orla](https://github.com/FelipeWASD83/orla) | Uma assistente de IA num vidro líquido por cima de tudo: aperte Ctrl + Alt + J, fale ou escreva, e ela responde ou faz (com a sua chave do Claude ou da OpenAI) |
+| [Leme](https://github.com/FelipeWASD83/leme) | Uma central de controle em vidro líquido: passe o mouse no canto de cima, à direita, e mexa no som, no brilho, nas conexões e nos outros apps do pacote |
 | [Relógio Mond](https://github.com/FelipeWASD83/relogio-mond) (Mond Clock) | Dia, data, hora, clima e a música tocando com as barras do som, no meio da área de trabalho |
 | [Fundo Vivo](https://github.com/FelipeWASD83/fundo-vivo) (Living Wallpaper) | Papel de parede animado e leve, um por monitor (vídeo, imagem, página web e dez fundos próprios) |
 | [Cursores da Ilha](https://github.com/FelipeWASD83/ilha-cursors) (Island Cursors) | Ponteiros preto ou branco, com contorno, que se transformam um no outro |
@@ -25,7 +26,7 @@ inglês, inclusive nos atalhos.
 1. **O que instalar:** clique nos cartões para ligar ou desligar cada app.
 2. **Do seu jeito:** abrir com o Windows, ilha flutuando ou colada no topo, relógio em 24 h ou 12 h, clima e a
    cidade dele, esquema de cursor (preto, branco ou só deixar na lista de Ponteiros). A Central de Periféricos, se
-   abrir com o Windows, começa escondida na bandeja; a Orla espera escondida pelo atalho.
+   abrir com o Windows, começa escondida na bandeja; a Orla espera escondida pelo atalho, e o Leme, pelo canto da tela ou por Ctrl + Alt + X.
 3. **Últimos detalhes:** atalhos no Menu Iniciar e na área de trabalho, abrir os apps ao terminar, idioma dos
    apps. Se faltar alguma coisa no PC (.NET 10, Python, WebView2, Visual C++), o setup avisa e instala pelo winget.
 4. **Instalar.** Enquanto instala (e depois, na tela de "Tudo pronto"), passa um vídeo curto de cada app escolhido,
@@ -57,7 +58,7 @@ apaga também as chaves, o histórico e os ajustes dela.
 powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1
 ```
 
-Junta os dez apps pelo pacote de release de cada um, feito pelo script das pastas vizinhas (`ilha`, `orla`, `relogio-mond`,
+Junta os onze apps pelo pacote de release de cada um, feito pelo script das pastas vizinhas (`ilha`, `orla`, `leme`, `relogio-mond`,
 `fundo-vivo`, `ilha-cursors`, `gear-hub`, `acervo`, `lume`, `afinador` e `ilha-emoji`), compila a janela e gera `dist\DesktopGlow-Setup.exe` com o
 `SHA256.txt`. Precisa do .NET SDK 10 e do Python com Pillow. Detalhes em `CLAUDE.md`.
 

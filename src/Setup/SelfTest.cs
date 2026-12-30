@@ -34,7 +34,7 @@ public static class SelfTest
         Test("priority: command split and task XML", PriorityTask);
         Test("text: every key exists in both languages", TextKeys);
         Test("shortcut names: one per language, both removable", ShortcutNamesBothLanguages);
-        Test("components: ten, each with its own key, folder and icon", ComponentsDistinct);
+        Test("components: eleven, each with its own key, folder and icon", ComponentsDistinct);
 
         try { Directory.Delete(temp, true); } catch { }
         lines.Add(failed == 0 ? "all passed" : $"{failed} failed");
@@ -58,6 +58,7 @@ public static class SelfTest
         Check(Names.ShortcutNames(ComponentId.Acervo).SequenceEqual(new[] { "Acervo.lnk" }) && Names.ShortcutNames(ComponentId.Lume).SequenceEqual(new[] { "Lume.lnk" }), "Acervo and Lume shortcut names");
         Check(Names.RunValue(ComponentId.Acervo) == "Acervo" && !Priority.RunNames.Contains("Acervo"), "Acervo Run value (and no priority task)");
         Check(Names.ShortcutNames(ComponentId.Orla).SequenceEqual(new[] { "Orla.lnk" }) && Names.RunValue(ComponentId.Orla) == "Orla" && !Priority.RunNames.Contains("Orla"), "Orla shortcut and Run value (and no priority task)");
+        Check(Names.ShortcutNames(ComponentId.Leme).SequenceEqual(new[] { "Leme.lnk" }) && Names.RunValue(ComponentId.Leme) == "Leme" && !Priority.RunNames.Contains("Leme"), "Leme shortcut and Run value (and no priority task)");
         Check(Names.RunValue(ComponentId.Lume) == null, "Lume does not start with Windows");
         // the names their install.ps1 give: Afinador is the same in both languages, Island Emoji is not
         Check(Names.ShortcutNames(ComponentId.Afinador).SequenceEqual(new[] { "Afinador.lnk" }), "Afinador shortcut name");
@@ -68,16 +69,18 @@ public static class SelfTest
 
     static void ComponentsDistinct()
     {
-        Check(Components.All.Length == 10 && Components.All.Distinct().Count() == 10, "ten components");
-        Check(Components.All.Select(Components.Key).Distinct().Count() == 10, "keys repeat");
-        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 10, "folders repeat");
-        Check(Components.All.Select(Components.Icon).Distinct().Count() == 10, "icons repeat");
+        Check(Components.All.Length == 11 && Components.All.Distinct().Count() == 11, "eleven components");
+        Check(Components.All.Select(Components.Key).Distinct().Count() == 11, "keys repeat");
+        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 11, "folders repeat");
+        Check(Components.All.Select(Components.Icon).Distinct().Count() == 11, "icons repeat");
         Check(Components.Folder(ComponentId.Afinador).EndsWith(@"\Programs\Afinador", StringComparison.OrdinalIgnoreCase)
             && Components.Folder(ComponentId.IlhaEmoji).EndsWith(@"\Programs\IlhaEmoji", StringComparison.OrdinalIgnoreCase), "Afinador and Island Emoji folders (the ones their install.ps1 use)");
         Check(Components.Needs(ComponentId.Afinador).SequenceEqual(new[] { Prerequisite.VCRuntime })
             && Components.Needs(ComponentId.IlhaEmoji).SequenceEqual(new[] { Prerequisite.VCRuntime }), "Afinador and Island Emoji prerequisites");
         Check(Components.Folder(ComponentId.Orla).EndsWith(@"\Programs\Orla", StringComparison.OrdinalIgnoreCase) && !Components.Needs(ComponentId.Orla).Any()
             && Paths.OrlaConfig.EndsWith(@"\.orla\config.json"), "Orla folder, settings and no prerequisite");
+        Check(Components.Folder(ComponentId.Leme).EndsWith(@"\Programs\Leme", StringComparison.OrdinalIgnoreCase) && !Components.Needs(ComponentId.Leme).Any()
+            && Paths.LemeConfig.EndsWith(@"\.leme\settings.json"), "Leme folder, settings and no prerequisite");
         Check(!new Uninstaller(new MemoryRegistry(), null!).WipeOrla, "the uninstaller keeps Orla's keys and history unless told");
         Check(new InstallOptions().IlhaEmojiApply, "the emoji swap is on by default");
         Check(Components.Folder(ComponentId.Acervo).EndsWith(@"\Programs\Acervo", StringComparison.OrdinalIgnoreCase)

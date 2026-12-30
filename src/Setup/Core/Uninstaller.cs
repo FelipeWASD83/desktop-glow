@@ -6,7 +6,8 @@ namespace DesktopGlowSetup.Core;
 /// Takes away what this pack installed, and only that: Run entries and shortcuts are removed only when they point
 /// into our folders. The apps' settings stay (~\.ilha, the clock's dados\, %APPDATA%\FundoVivo, ~\.gear-hub, Acervo's
 /// hours, collections and settings in ~\.acervo, Lume's history and settings in %APPDATA%\Lume and its sign-ins in
-/// %LOCALAPPDATA%\Lume, Afinador's original values and measurements in ~\.afinador) for a reinstall. Island Emoji is the
+/// %LOCALAPPDATA%\Lume, Afinador's original values and measurements in ~\.afinador, Leme's
+/// arrangement in ~\.leme) for a reinstall. Island Emoji is the
 /// one app whose change to Windows is undone here: the emoji go back to the original before it is removed (its
 /// install.ps1 -Remove does the same), and if that is cancelled nothing of it is removed. Orla keeps API keys and
 /// conversations: the uninstaller asks about them, and only a yes (<see cref="WipeOrla"/>) deletes them.
@@ -90,6 +91,7 @@ public sealed class Uninstaller
                 if (WipeOrla) WipeOrlaData(folder);
                 _notes[c] = Text.T(WipeOrla ? "note.orlaWiped" : "note.orlaKept");
                 break;
+            case ComponentId.Leme: Processes.CloseLeme(); break;
             case ComponentId.IlhaEmoji:
                 RevertEmoji(Path.Combine(folder, "IlhaEmoji.exe"));
                 Processes.CloseIlhaEmoji();

@@ -32,10 +32,11 @@ public static class Silent
         return installer.Errors.Count == 0 ? 0 : 1;
     }
 
-    public static int Uninstall(bool wipeOrla)
+    public static int Uninstall(bool wipeOrla, string? only = null)
     {
         var state = InstalledState.Load();
-        var which = Components.All.Where(state.Has).ToList();
+        var which = Components.All.Where(c => state.Has(c) && (only == null || Components.Key(c) == only)).ToList();
+        if (which.Count == 0) { Log.Write($"silent uninstall: nothing to remove ({only ?? "all"})"); return 3; }
         var u = new Uninstaller(new UserRegistry(), new LogSink()) { WipeOrla = wipeOrla };
         u.Run(which);
         return u.Errors.Count == 0 ? 0 : 1;

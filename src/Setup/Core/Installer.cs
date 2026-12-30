@@ -30,6 +30,8 @@ public static class Names
         ComponentId.Acervo => "Acervo",
         // the same value Orla's install.ps1 and its own setting write
         ComponentId.Orla => "Orla",
+        // the same value Leme's install.ps1 and its own setting write
+        ComponentId.Leme => "Leme",
         _ => null,
     };
 
@@ -47,6 +49,7 @@ public static class Names
         ComponentId.Lume => "Lume.lnk",
         ComponentId.Afinador => "Afinador.lnk",
         ComponentId.Orla => "Orla.lnk",
+        ComponentId.Leme => "Leme.lnk",
         // the name its install.ps1 gives it: "Emojis da Ilha" on a Portuguese Windows, "Island Emoji" on the others
         ComponentId.IlhaEmoji => english ? "Island Emoji.lnk" : "Emojis da Ilha.lnk",
         _ => null,
@@ -126,6 +129,7 @@ public sealed class Installer
                     case ComponentId.Afinador: InstallAfinador(zip); break;
                     case ComponentId.IlhaEmoji: InstallIlhaEmoji(zip); break;
                     case ComponentId.Orla: InstallOrla(zip); break;
+                    case ComponentId.Leme: InstallLeme(zip); break;
                     default: InstallCursors(zip); break;
                 }
                 Installed.Add(c);
@@ -347,6 +351,26 @@ public sealed class Installer
     }
 
     /// <summary>
+    /// Leme in the layout its own install.ps1 makes, so its assisted updater keeps working: Programs\Leme\&lt;version&gt;
+    /// with only Leme.exe, older version folders removed, the shortcut "Leme.lnk" (its name in both languages) and the Run
+    /// value "Leme" (--startup: it waits in the background). The arrangement of the blocks and the other settings stay.
+    /// </summary>
+    void InstallLeme(ZipArchive zip)
+    {
+        Processes.CloseLeme();
+        // absent = follows Windows (the app does not know "auto")
+        Json.Merge(Paths.LemeConfig, new Dictionary<string, JsonNode?> { ["language"] = _o.AppLanguage == "auto" ? null : _o.AppLanguage });
+        string version = _payload.Manifest.Components[Components.Key(ComponentId.Leme)].Version;
+        string dest = Path.Combine(Paths.Leme, version);
+        CopyFromPackage(zip, "leme", dest, new[] { "Leme.exe" }, Array.Empty<string>());
+        RemoveOtherVersions(Paths.Leme, version);
+        string exe = Path.Combine(dest, "Leme.exe");
+        // no priority task, for the same reason as Orla
+        Startup(ComponentId.Leme, _o.LemeStartup, $"\"{exe}\" --startup", priority: false);
+        Shortcuts(ComponentId.Leme, exe, "", dest, exe, Text.T("desc.leme"));
+    }
+
+    /// <summary>
     /// Island Emoji where its install.ps1 puts it (Programs\IlhaEmoji: the exe, README, the licenses with the Twemoji
     /// credit, the changelog) and its shortcut. With "swap the emoji" on, IlhaEmoji.exe apply runs at the end: the
     /// app asks Windows for permission itself (one prompt) and keeps the original value to give back. Cancelling the
@@ -483,6 +507,10 @@ public sealed class Installer
                     case ComponentId.Orla:
                         // with no argument it opens in front, on the first time with the page that explains it
                         Processes.Start(Path.Combine(Paths.Orla, _payload.Manifest.Components["orla"].Version, "Orla.exe"), "", Paths.Orla);
+                        break;
+                    case ComponentId.Leme:
+                        // in the background: its panel closes when another window comes to the front, and here they all open
+                        Processes.Start(Path.Combine(Paths.Leme, _payload.Manifest.Components["leme"].Version, "Leme.exe"), "--startup", Paths.Leme);
                         break;
                     case ComponentId.IlhaEmoji:
                         Processes.Start(Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe"), "", Paths.IlhaEmoji);

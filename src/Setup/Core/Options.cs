@@ -1,10 +1,10 @@
 namespace DesktopGlowSetup.Core;
 
-public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume, Afinador, IlhaEmoji, Orla }
+public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume, Afinador, IlhaEmoji, Orla, Leme }
 
 public static class Components
 {
-    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Orla, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume, ComponentId.Afinador, ComponentId.IlhaEmoji };
+    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Orla, ComponentId.Leme, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume, ComponentId.Afinador, ComponentId.IlhaEmoji };
 
     /// <summary>The folder name inside the payload zip and the key in its manifest and in installed.json.</summary>
     public static string Key(ComponentId c) => c switch
@@ -18,6 +18,7 @@ public static class Components
         ComponentId.Afinador => "afinador",
         ComponentId.IlhaEmoji => "ilhaemoji",
         ComponentId.Orla => "orla",
+        ComponentId.Leme => "leme",
         _ => "cursors",
     };
 
@@ -32,6 +33,7 @@ public static class Components
         ComponentId.Afinador => Paths.Afinador,
         ComponentId.IlhaEmoji => Paths.IlhaEmoji,
         ComponentId.Orla => Paths.Orla,
+        ComponentId.Leme => Paths.Leme,
         _ => Paths.Cursors,
     };
 
@@ -46,6 +48,7 @@ public static class Components
         ComponentId.Afinador => "afinador",
         ComponentId.IlhaEmoji => "ilhaemoji",
         ComponentId.Orla => "orla",
+        ComponentId.Leme => "leme",
         _ => "cursores",
     };
 
@@ -63,7 +66,7 @@ public static class Components
         // Rust exes built against the MSVC runtime (they import vcruntime140.dll), no WebView
         ComponentId.Afinador => new[] { Prerequisite.VCRuntime },
         ComponentId.IlhaEmoji => new[] { Prerequisite.VCRuntime },
-        // Orla (Rust, Direct3D) carries the C runtime inside its exe: nothing to install before it
+        // Orla and Leme (Rust, Direct3D) carry the C runtime inside their exe: nothing to install before them
         _ => Array.Empty<Prerequisite>(),
     };
 }
@@ -81,6 +84,7 @@ public sealed class InstallOptions
     public bool Afinador { get; set; } = true;
     public bool IlhaEmoji { get; set; } = true;
     public bool Orla { get; set; } = true;
+    public bool Leme { get; set; } = true;
 
     public bool IlhaStartup { get; set; } = true;
     /// <summary>false = floating a little below the top edge (the ilha's default); true = glued to the edge, like a notch.</summary>
@@ -106,6 +110,9 @@ public sealed class InstallOptions
     /// <summary>Orla waits in the background from sign-in, so its shortcut always answers.</summary>
     public bool OrlaStartup { get; set; } = true;
 
+    /// <summary>Leme waits in the background from sign-in, so the corner and its shortcut always answer.</summary>
+    public bool LemeStartup { get; set; } = true;
+
     /// <summary>Island Emoji swaps the Windows emoji right after installing (IlhaEmoji.exe apply: one admin prompt).</summary>
     public bool IlhaEmojiApply { get; set; } = true;
 
@@ -129,6 +136,7 @@ public sealed class InstallOptions
         ComponentId.Afinador => Afinador,
         ComponentId.IlhaEmoji => IlhaEmoji,
         ComponentId.Orla => Orla,
+        ComponentId.Leme => Leme,
         _ => Cursors,
     };
 
@@ -145,6 +153,7 @@ public sealed class InstallOptions
             case ComponentId.Afinador: Afinador = on; break;
             case ComponentId.IlhaEmoji: IlhaEmoji = on; break;
             case ComponentId.Orla: Orla = on; break;
+            case ComponentId.Leme: Leme = on; break;
             default: Cursors = on; break;
         }
     }

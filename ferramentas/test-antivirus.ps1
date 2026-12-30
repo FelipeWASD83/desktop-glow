@@ -24,7 +24,7 @@ if (Test-Path $regRoot) { Remove-Item $regRoot -Recurse -Force }
 
 $options = Join-Path $box 'options.json'
 $o = [ordered]@{
-    ilha = $false; relogio = $false; fundoVivo = $false; cursors = $false; gearHub = $false; acervo = $true; orla = $false; lume = $false
+    ilha = $false; relogio = $false; fundoVivo = $false; cursors = $false; gearHub = $false; acervo = $true; orla = $false; leme = $false; lume = $false
     acervoStartup = $true; startMenu = $true; desktopShortcuts = $false; launchWhenDone = $false; installMissing = $false; priority = $false
 }
 [IO.File]::WriteAllText($options, ($o | ConvertTo-Json))
