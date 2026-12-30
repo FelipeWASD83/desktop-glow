@@ -291,8 +291,10 @@ o GitHub, uma vez por dia, para a versão nova, e dá para desligar):
   `AutomationProperties.Name` (o WPF mostra o ToggleButton como Button sem nome); manter.
 - Os três scripts rodam **num terminal normal**.
 - **Instalar de verdade no PC dele só com o OK dele:** troca os ponteiros, regrava os Run do relógio e do Fundo Vivo
-  para as cópias instaladas (hoje apontam para as pastas dos projetos) e fecha a ilha, o relógio, o Fundo Vivo e o Gear
+  para as cópias instaladas e fecha a ilha, o relógio, o Fundo Vivo e o Gear
   Hub, o Acervo e o Lume abertos, e troca os emojis do Windows (registro do sistema, com UAC) se a opção ficar ligada.
+  O jeito silencioso não herda as escolhas que já estão no PC (só a janela herda): montar o JSON com elas, e levar antes
+  `dados\config.json` e `fontes\` do relógio quando ele roda da pasta do projeto.
 
 ## Comandos
 
