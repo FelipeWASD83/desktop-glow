@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 (31/12/2026)
+
+**Mudou**
+- Traz a Soleira 1.0.2: a doca não some mais por causa de nuvem, fundo desfocado ou grão de vídeo embaixo dela. Só sai da frente de texto, ícone, caixa, botão ou imagem com detalhe.
+
 ## 1.10.0 (31/12/2026)
 
 **Novo**
