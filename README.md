@@ -42,7 +42,8 @@ Rodar o setup de novo atualiza o que já está instalado e começa das escolhas 
 
 É a única. Para vestir a barra de tarefas, uma parte pequena dela roda dentro do Explorer, o programa do Windows que desenha a
 barra, e só esconde o fundo dela. Nenhum arquivo do Windows muda, mas uma atualização grande do Windows pode fazer a barra piscar
-ou o Explorer reiniciar (se ele cair duas vezes, ela se desliga sozinha). Para ter a barra do Windows de volta:
+ou o Explorer reiniciar (se ele cair duas vezes, ela se desliga sozinha). A tecla Windows passa a abrir o Menu Iniciar dela, o que
+dá para desligar na janela dela. Para ter a barra do Windows de volta:
 **Ctrl + Alt + Shift + B**, ou "Devolver a barra do Windows" no Menu Iniciar, ou desinstalar.
 
 ## Desinstalar
