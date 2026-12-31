@@ -264,7 +264,7 @@ O site mora no projeto **`desktop-glow-site`** (pasta irmã, repositório privad
 baixar aponta para `releases/latest/download/DesktopGlow-Setup.exe`), **este repositório continua público** (release
 de repositório privado não abre para quem visita) e os vídeos saem de `video/saida/` (o `ferramentas/midia.py` de
 lá copia). Ao publicar versão nova do setup, atualizar o texto de versão e tamanho do site junto.
-A página de privacidade do site lista com quem cada um dos onze apps e o instalador conversam pela internet (o Gear Hub
+A página de privacidade do site lista com quem cada um dos doze apps e o instalador conversam pela internet (o Gear Hub
 entrou lá na 1.5.0: só a API do GitHub para atualização, o resto é local; o Acervo e o Lume na 1.6.0, conferidos no
 código em 10/12/2026: Acervo fala com o SteamGridDB só com a chave da pessoa, com a página pública da loja da Steam
 para descrição e gênero, baixa a arte da Epic pelos endereços do catálogo local da Epic e com o GitHub só ao clicar em
@@ -272,7 +272,7 @@ procurar atualização; Lume com os players oficiais do Spotify e do Apple Music
 na 1.7.0, Afinador com o GitHub ao abrir e as fontes só ao clicar, Emojis da Ilha com o GitHub só ao clicar, e o
 Acervo 2 passou a perguntar o HowLongToBeat e o Metacritic em segundo plano; na 1.8.0, a Orla com a Anthropic ou a
 OpenAI, o ElevenLabs e o Open-Meteo, tudo só quando a pessoa pede, e com o GitHub para a versão nova; na 1.9.0, o Leme só com
-o GitHub, uma vez por dia, para a versão nova, e dá para desligar):
+o GitHub, uma vez por dia, para a versão nova, e dá para desligar; na 1.10.0, a Soleira igual ao Leme):
 **app que passar a mandar algo novo pela rede (ou parar) obriga a atualizar `privacy.html` de lá.**
 
 ## Testar sem mexer no PC
