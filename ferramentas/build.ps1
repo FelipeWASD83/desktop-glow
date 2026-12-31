@@ -1,11 +1,11 @@
 # Builds the setup: gathers the eleven apps into one payload zip, compiles the setup window and glues the zip to it.
 # Output: dist\DesktopGlow-Setup.exe (the name the site links to; the version is inside it), SHA256.txt next to it.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla,leme] [-Ilha <folder>] [-Attempts 15]
+# Usage: powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1 [-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla,leme,soleira] [-Ilha <folder>] [-Attempts 15]
 #
 # Each app comes from its own release package, the zip its ferramentas\publicar-versao.ps1 -SoGerar writes (the same
 # zip its in-app updater downloads from GitHub; Acervo and Afinador: tools\publicar-versao.ps1 -SoGerar, Lume,
-# Orla and Leme: tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
+# Orla, Leme and Soleira: tools\publish-release.ps1 -BuildOnly). They are cached in build\sources\<app> until the version changes or
 # -Rebuild names the app. The fundo-vivo is the exception: its package is read from fundo-vivo\build\release and only
 # built with -Rebuild fundovivo, because its build swaps fundo-vivo\app and closes the Fundo Vivo running from there.
 #
@@ -239,6 +239,18 @@ $dest = Expand-Package (Release-Zip 'leme' $leDir "Leme-$leVersion-win-x64.zip" 
 foreach ($f in @('Leme.exe', 'install.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "leme package without $f" } }
 $components['leme'] = [ordered]@{ version = $leVersion; bytes = (Folder-Bytes $dest) }
 
+# soleira: Rust (Direct3D 11) and a small C++ dll, compiled from its last commit by its own script with few jobs;
+# Soleira-X.Y.Z-win-x64.zip with the files at the root. The setup copies the exe and the dll into
+# Programs\Soleira\<version>, the layout its install.ps1 makes.
+$soDir = Join-Path $base 'soleira'
+$soVersion = ([regex]::Match([IO.File]::ReadAllText((Join-Path $soDir 'Cargo.toml')), '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"')).Groups[1].Value
+if (-not $soVersion) { throw 'soleira: no version in Cargo.toml' }
+$soChangelog = Changelog-Version (Join-Path $soDir 'CHANGELOG.md')
+if ($soChangelog -ne $soVersion) { throw "soleira: CHANGELOG.md is at $soChangelog but Cargo.toml says $soVersion." }
+$dest = Expand-Package (Release-Zip 'soleira' $soDir "Soleira-$soVersion-win-x64.zip" $soVersion 'tools\publish-release.ps1' '-BuildOnly') 'soleira'
+foreach ($f in @('Soleira.exe', 'soleira_tap.dll', 'install.ps1')) { if (-not (Test-Path (Join-Path $dest $f))) { throw "soleira package without $f" } }
+$components['soleira'] = [ordered]@{ version = $soVersion; bytes = (Folder-Bytes $dest) }
+
 # ---- the app videos the progress screen plays (video\ferramentas\todos.py writes them)
 $vSrc = Join-Path $root 'video\saida\setup'
 $vFiles = @(Get-ChildItem $vSrc -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.mp4', '.jpg' })
@@ -271,7 +283,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7}, afinador {8}, ilha emoji {9}, orla {10}, leme {11})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion, $afVersion, $ieVersion, $oVersion, $leVersion)
+Write-Host ("Payload: {0:N1} MB  (ilha {1}, fundo vivo {2}, relogio {3}, cursors {4}, gear hub {5}, acervo {6}, lume {7}, afinador {8}, ilha emoji {9}, orla {10}, leme {11}, soleira {12})" -f ((Get-Item $zip).Length / 1MB), $ilhaVersion, $fvVersion, $rVersion, $cVersion, $gVersion, $aVersion, $lVersion, $afVersion, $ieVersion, $oVersion, $leVersion, $soVersion)
 
 # ---- setup window, stamped until Windows accepts it, then glued
 $project = Join-Path $root 'src\Setup\Setup.csproj'

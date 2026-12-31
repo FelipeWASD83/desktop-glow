@@ -45,7 +45,7 @@ public partial class MainWindow : Window, IProgressSink
     VideoPanel _video = null!;
 
     // pieces that change after they are built
-    StackPanel _prereqChips = null!, _summary = null!, _cityResults = null!;
+    StackPanel _prereqChips = null!, _summary = null!, _summaryTotal = null!, _cityResults = null!;
     TextBlock _cityStatus = null!, _fundoNote = null!, _progressTitle = null!, _progressSub = null!;
     TextBlock _isleName = null!, _isleAction = null!, _islePercent = null!;
     Image _isleIcon = null!;
@@ -158,6 +158,12 @@ public partial class MainWindow : Window, IProgressSink
             if (_state.Has(ComponentId.Orla)) _o.OrlaStartup = new UserRegistry().Get(RunEntry.Key, "Orla") is string;
             // and so does Leme
             if (_state.Has(ComponentId.Leme)) _o.LemeStartup = new UserRegistry().Get(RunEntry.Key, "Leme") is string;
+            // Soleira comes off; whoever already has it from this pack gets it updated, and its start choice stays
+            if (_state.Has(ComponentId.Soleira))
+            {
+                _o.Soleira = true;
+                _o.SoleiraStartup = new UserRegistry().Get(RunEntry.Key, "Soleira") is string;
+            }
             var reg = new UserRegistry();
             if (Cursors.InUse(reg, Paths.Cursors))
                 _o.CursorScheme = (reg.Get(Cursors.CursorsKey, "Arrow") as string)?.Contains(@"\white\", StringComparison.OrdinalIgnoreCase) == true ? "white" : "black";
@@ -310,15 +316,15 @@ public partial class MainWindow : Window, IProgressSink
         stack.Children.Add(new TextBlock
         {
             Text = Text.T("welcome.sub"), Style = Res("Sub"), FontSize = 16, TextAlignment = TextAlignment.Center,
-            MaxWidth = 560, Margin = new Thickness(0, 12, 0, 40), HorizontalAlignment = HorizontalAlignment.Center,
+            MaxWidth = 620, Margin = new Thickness(0, 8, 0, 22), HorizontalAlignment = HorizontalAlignment.Center,
         });
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        // eleven tiles across the 836 px the page has
+        // twelve tiles in two rows
+        var row = new UniformGrid { Columns = 6, HorizontalAlignment = HorizontalAlignment.Center };
         foreach (var c in Components.All)
         {
-            var tile = new StackPanel { Width = 75, Margin = new Thickness(0.5, 0, 0.5, 0) };
-            tile.Children.Add(AppIcon(c, 54));
-            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
+            var tile = new StackPanel { Width = 128, Margin = new Thickness(3, 0, 3, 8) };
+            tile.Children.Add(AppIcon(c, 50));
+            tile.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             var version = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c))?.Version;
             if (version != null) tile.Children.Add(new TextBlock { Text = version, Style = Res("Small"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
             row.Children.Add(tile);
@@ -327,7 +333,7 @@ public partial class MainWindow : Window, IProgressSink
         stack.Children.Add(new TextBlock
         {
             Text = Text.T("welcome.foot", _payload?.Manifest.Pack ?? ""), Style = Res("Small"),
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 44, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0),
         });
         return stack;
     }
@@ -348,8 +354,8 @@ public partial class MainWindow : Window, IProgressSink
         {
             var info = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c));
             string meta = info == null ? "" : Text.T("card.meta", Text.Size(info.Bytes), info.Version);
-            string? badge = _state.Has(c) ? Text.T("card.update") : null;
-            var card = ComponentCard(c, meta, badge, _o.Wants(c));
+            string? badge = _state.Has(c) ? Text.T("card.update") : c == ComponentId.Soleira ? Text.T("card.soleira") : null;
+            var card = ComponentCard(c, meta, badge, _o.Wants(c), _state.Has(c) ? "Good" : "Warn");
             card.Checked += (_, _) => { _o.Set(c, true); RefreshPick(true); };
             card.Unchecked += (_, _) => { _o.Set(c, false); RefreshPick(true); };
             _cards[c] = card;
@@ -360,7 +366,7 @@ public partial class MainWindow : Window, IProgressSink
     }
 
     /// <summary>
-    /// Two columns of cards, six rows with eleven apps: they scroll, fading out at both edges like the options.
+    /// Two columns of cards, six rows with twelve apps: they scroll, fading out at both edges like the options.
     /// </summary>
     static ScrollViewer CardScroller(UniformGrid grid)
     {
@@ -419,6 +425,13 @@ public partial class MainWindow : Window, IProgressSink
         leme.Add(Row(Text.T("opt.startup"), Text.T("opt.lemeStartupSub"), Switch(_o.LemeStartup, v => _o.LemeStartup = v)));
         leme.Add(new TextBlock { Text = Text.T("opt.lemeNote"), Style = Res("Small"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 6) });
         list.Children.Add(leme.Root);
+
+        // soleira: what it touches and how to go back are read before installing, not found out later
+        var soleira = SectionFor(ComponentId.Soleira);
+        soleira.Add(Row(Text.T("opt.startup"), Text.T("opt.soleiraStartupSub"), Switch(_o.SoleiraStartup, v => _o.SoleiraStartup = v)));
+        foreach (string note in new[] { "opt.soleiraTouches", "opt.soleiraBack" })
+            soleira.Add(new TextBlock { Text = Text.T(note), Style = Res("Small"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 6) });
+        list.Children.Add(soleira.Root);
 
         // clock
         var clock = SectionFor(ComponentId.Relogio);
@@ -594,7 +607,17 @@ public partial class MainWindow : Window, IProgressSink
         grid.Children.Add(left);
 
         _summary = new StackPanel();
-        var right = new Border { Style = Res("Section"), Child = _summary };
+        // twelve apps are taller than the page: the list scrolls and the total stays in sight
+        _summaryTotal = new StackPanel();
+        var sum = new DockPanel();
+        var sumTitle = new TextBlock { Text = Text.T("final.summary"), Style = Res("H2"), Margin = new Thickness(0, 4, 0, 10) };
+        DockPanel.SetDock(sumTitle, Dock.Top);
+        DockPanel.SetDock(_summaryTotal, Dock.Bottom);
+        sum.Children.Add(sumTitle);
+        sum.Children.Add(_summaryTotal);
+        _summary.Margin = new Thickness(0, 0, 14, 0);
+        sum.Children.Add(new ScrollViewer { Content = _summary, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -14, 0), Focusable = false });
+        var right = new Border { Style = Res("Section"), Child = sum };
         Grid.SetColumn(right, 2);
         grid.Children.Add(right);
         dock.Children.Add(grid);
@@ -608,7 +631,7 @@ public partial class MainWindow : Window, IProgressSink
         _missingSub.Text = Text.T("final.missingSub", string.Join(", ", missing.Select(p => Text.T("prereq." + p))));
 
         _summary.Children.Clear();
-        _summary.Children.Add(new TextBlock { Text = Text.T("final.summary"), Style = Res("H2"), Margin = new Thickness(0, 4, 0, 10) });
+        _summaryTotal.Children.Clear();
         foreach (var c in _o.Selected)
         {
             var info = _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c));
@@ -627,12 +650,12 @@ public partial class MainWindow : Window, IProgressSink
             g.Children.Add(size);
             _summary.Children.Add(g);
         }
-        _summary.Children.Add(new Border { Height = 1, Background = Brush("Line"), Margin = new Thickness(0, 10, 0, 10) });
+        _summaryTotal.Children.Add(new Border { Height = 1, Background = Brush("Line"), Margin = new Thickness(0, 10, 0, 10) });
         var total = new Grid();
         total.Children.Add(new TextBlock { Text = Text.T("final.total"), FontSize = 14, FontWeight = FontWeights.SemiBold });
         total.Children.Add(new TextBlock { Text = Text.Size(SelectedBytes()), FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
-        _summary.Children.Add(total);
-        _summary.Children.Add(new TextBlock { Text = Text.T("final.where", Paths.Programs), Style = Res("Small"), Margin = new Thickness(0, 10, 0, 0) });
+        _summaryTotal.Children.Add(total);
+        _summaryTotal.Children.Add(new TextBlock { Text = Text.T("final.where", Paths.Programs), Style = Res("Small"), Margin = new Thickness(0, 10, 0, 0) });
     }
 
     long SelectedBytes() => _o.Selected.Sum(c => _payload?.Manifest.Components.GetValueOrDefault(Components.Key(c))?.Bytes ?? 0);
@@ -815,6 +838,13 @@ public partial class MainWindow : Window, IProgressSink
                 else if (name == "options-mid") scroll?.ScrollToVerticalOffset(400);
                 else scroll?.ScrollToHome();
                 break;
+            case "options-soleira":
+                _cards[ComponentId.Soleira].IsChecked = true;
+                ShowPage(PageId.Options, true, false);
+                UpdateLayout();
+                var at = FindChild<ScrollViewer>(_pages[PageId.Options]);
+                if (at != null) at.ScrollToVerticalOffset(at.VerticalOffset + _sections[ComponentId.Soleira].TranslatePoint(new Point(0, 0), at).Y - 20);
+                break;
             case "final": ShowPage(PageId.Final, true, false); break;
             case "progress":
                 _progressTitle.Text = Text.T("progress.title");
@@ -927,9 +957,9 @@ public partial class MainWindow : Window, IProgressSink
 
     // ---------------------------------------------------------------- building blocks
 
-    ToggleButton ComponentCard(ComponentId c, string meta, string? badge, bool on)
+    ToggleButton ComponentCard(ComponentId c, string meta, string? badge, bool on, string badgeColor = "Good")
     {
-        var card = new ToggleButton { Style = Res("Card"), IsChecked = on, Margin = new Thickness(8), Height = 150 };
+        var card = new ToggleButton { Style = Res("Card"), IsChecked = on, Margin = new Thickness(8), Height = 172 };
         AutomationProperties.SetName(card, Text.T("app." + Components.Key(c)));
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -943,7 +973,7 @@ public partial class MainWindow : Window, IProgressSink
         text.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), Style = Res("H2"), FontSize = 18 });
         text.Children.Add(new TextBlock { Text = Text.T("desc." + Components.Key(c)), Style = Res("Sub"), FontSize = 13, Margin = new Thickness(0, 4, 0, 0) });
         text.Children.Add(new TextBlock { Text = meta, Style = Res("Small"), Margin = new Thickness(0, 8, 0, 0) });
-        if (badge != null) text.Children.Add(new TextBlock { Text = badge, Style = Res("Small"), Foreground = Brush("Good"), Margin = new Thickness(0, 2, 0, 0) });
+        if (badge != null) text.Children.Add(new TextBlock { Text = badge, Style = Res("Small"), Foreground = Brush(badgeColor), Margin = new Thickness(0, 2, 0, 0) });
         Grid.SetColumn(text, 1);
         g.Children.Add(text);
 
@@ -1091,13 +1121,13 @@ public partial class MainWindow : Window, IProgressSink
 
         public ProgressRow(MainWindow w, ComponentId c)
         {
-            // ten rows have to fit beside the video: 26 px icons, 3 px apart
-            Root = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            // twelve rows have to fit beside the video, some with a note under the name
+            Root = new Grid { Margin = new Thickness(0, 2, 0, 2) };
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition());
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Root.Children.Add(w.AppIcon(c, 26));
+            Root.Children.Add(w.AppIcon(c, 24));
             var text = new StackPanel { Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = Text.T("app." + Components.Key(c)), FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             text.Children.Add(_detail);

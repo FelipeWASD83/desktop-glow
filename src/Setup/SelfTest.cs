@@ -34,7 +34,7 @@ public static class SelfTest
         Test("priority: command split and task XML", PriorityTask);
         Test("text: every key exists in both languages", TextKeys);
         Test("shortcut names: one per language, both removable", ShortcutNamesBothLanguages);
-        Test("components: eleven, each with its own key, folder and icon", ComponentsDistinct);
+        Test("components: twelve, each with its own key, folder and icon", ComponentsDistinct);
 
         try { Directory.Delete(temp, true); } catch { }
         lines.Add(failed == 0 ? "all passed" : $"{failed} failed");
@@ -59,6 +59,7 @@ public static class SelfTest
         Check(Names.RunValue(ComponentId.Acervo) == "Acervo" && !Priority.RunNames.Contains("Acervo"), "Acervo Run value (and no priority task)");
         Check(Names.ShortcutNames(ComponentId.Orla).SequenceEqual(new[] { "Orla.lnk" }) && Names.RunValue(ComponentId.Orla) == "Orla" && !Priority.RunNames.Contains("Orla"), "Orla shortcut and Run value (and no priority task)");
         Check(Names.ShortcutNames(ComponentId.Leme).SequenceEqual(new[] { "Leme.lnk" }) && Names.RunValue(ComponentId.Leme) == "Leme" && !Priority.RunNames.Contains("Leme"), "Leme shortcut and Run value (and no priority task)");
+        Check(Names.ShortcutNames(ComponentId.Soleira).SequenceEqual(new[] { "Soleira.lnk" }) && Names.RunValue(ComponentId.Soleira) == "Soleira" && !Priority.RunNames.Contains("Soleira"), "Soleira shortcut and Run value (and no priority task)");
         Check(Names.RunValue(ComponentId.Lume) == null, "Lume does not start with Windows");
         // the names their install.ps1 give: Afinador is the same in both languages, Island Emoji is not
         Check(Names.ShortcutNames(ComponentId.Afinador).SequenceEqual(new[] { "Afinador.lnk" }), "Afinador shortcut name");
@@ -69,10 +70,10 @@ public static class SelfTest
 
     static void ComponentsDistinct()
     {
-        Check(Components.All.Length == 11 && Components.All.Distinct().Count() == 11, "eleven components");
-        Check(Components.All.Select(Components.Key).Distinct().Count() == 11, "keys repeat");
-        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 11, "folders repeat");
-        Check(Components.All.Select(Components.Icon).Distinct().Count() == 11, "icons repeat");
+        Check(Components.All.Length == 12 && Components.All.Distinct().Count() == 12, "twelve components");
+        Check(Components.All.Select(Components.Key).Distinct().Count() == 12, "keys repeat");
+        Check(Components.All.Select(Components.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 12, "folders repeat");
+        Check(Components.All.Select(Components.Icon).Distinct().Count() == 12, "icons repeat");
         Check(Components.Folder(ComponentId.Afinador).EndsWith(@"\Programs\Afinador", StringComparison.OrdinalIgnoreCase)
             && Components.Folder(ComponentId.IlhaEmoji).EndsWith(@"\Programs\IlhaEmoji", StringComparison.OrdinalIgnoreCase), "Afinador and Island Emoji folders (the ones their install.ps1 use)");
         Check(Components.Needs(ComponentId.Afinador).SequenceEqual(new[] { Prerequisite.VCRuntime })
@@ -81,6 +82,9 @@ public static class SelfTest
             && Paths.OrlaConfig.EndsWith(@"\.orla\config.json"), "Orla folder, settings and no prerequisite");
         Check(Components.Folder(ComponentId.Leme).EndsWith(@"\Programs\Leme", StringComparison.OrdinalIgnoreCase) && !Components.Needs(ComponentId.Leme).Any()
             && Paths.LemeConfig.EndsWith(@"\.leme\settings.json"), "Leme folder, settings and no prerequisite");
+        Check(Components.Folder(ComponentId.Soleira).EndsWith(@"\Programs\Soleira", StringComparison.OrdinalIgnoreCase) && !Components.Needs(ComponentId.Soleira).Any()
+            && Paths.SoleiraConfig.EndsWith(@"\.soleira\config.json"), "Soleira folder, settings and no prerequisite");
+        Check(Components.All.Where(c => !new InstallOptions().Wants(c)).SequenceEqual(new[] { ComponentId.Soleira }), "Soleira is the only one that comes off");
         Check(!new Uninstaller(new MemoryRegistry(), null!).WipeOrla, "the uninstaller keeps Orla's keys and history unless told");
         Check(new InstallOptions().IlhaEmojiApply, "the emoji swap is on by default");
         Check(Components.Folder(ComponentId.Acervo).EndsWith(@"\Programs\Acervo", StringComparison.OrdinalIgnoreCase)

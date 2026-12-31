@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0 (31/12/2026)
+
+**Novo**
+- Décimo segundo app no pacote: a **Soleira**, que veste a barra de tarefas do Windows 11. Nove estilos prontos, da transparente à doca de vidro líquido, um para cada monitor, e os seus.
+- **Ela vem desligada**, a única assim: para vestir a barra, uma parte pequena dela roda dentro do Explorer. Ao ligar o cartão, "Do seu jeito" diz o que ela mexe e como voltar: Ctrl + Alt + Shift + B, ou "Devolver a barra do Windows" no Menu Iniciar.
+- Desinstalar devolve a barra do Windows antes de tirar qualquer arquivo, e guarda os seus estilos.
+
+**Mudou**
+- A primeira tela mostra os apps em duas fileiras.
+
 ## 1.9.1 (30/12/2026)
 
 **Mudou**

@@ -1,10 +1,10 @@
 namespace DesktopGlowSetup.Core;
 
-public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume, Afinador, IlhaEmoji, Orla, Leme }
+public enum ComponentId { Ilha, Relogio, FundoVivo, Cursors, GearHub, Acervo, Lume, Afinador, IlhaEmoji, Orla, Leme, Soleira }
 
 public static class Components
 {
-    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Orla, ComponentId.Leme, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume, ComponentId.Afinador, ComponentId.IlhaEmoji };
+    public static readonly ComponentId[] All = { ComponentId.Ilha, ComponentId.Orla, ComponentId.Leme, ComponentId.Soleira, ComponentId.Relogio, ComponentId.FundoVivo, ComponentId.Cursors, ComponentId.GearHub, ComponentId.Acervo, ComponentId.Lume, ComponentId.Afinador, ComponentId.IlhaEmoji };
 
     /// <summary>The folder name inside the payload zip and the key in its manifest and in installed.json.</summary>
     public static string Key(ComponentId c) => c switch
@@ -19,6 +19,7 @@ public static class Components
         ComponentId.IlhaEmoji => "ilhaemoji",
         ComponentId.Orla => "orla",
         ComponentId.Leme => "leme",
+        ComponentId.Soleira => "soleira",
         _ => "cursors",
     };
 
@@ -34,6 +35,7 @@ public static class Components
         ComponentId.IlhaEmoji => Paths.IlhaEmoji,
         ComponentId.Orla => Paths.Orla,
         ComponentId.Leme => Paths.Leme,
+        ComponentId.Soleira => Paths.Soleira,
         _ => Paths.Cursors,
     };
 
@@ -49,6 +51,7 @@ public static class Components
         ComponentId.IlhaEmoji => "ilhaemoji",
         ComponentId.Orla => "orla",
         ComponentId.Leme => "leme",
+        ComponentId.Soleira => "soleira",
         _ => "cursores",
     };
 
@@ -66,7 +69,7 @@ public static class Components
         // Rust exes built against the MSVC runtime (they import vcruntime140.dll), no WebView
         ComponentId.Afinador => new[] { Prerequisite.VCRuntime },
         ComponentId.IlhaEmoji => new[] { Prerequisite.VCRuntime },
-        // Orla and Leme (Rust, Direct3D) carry the C runtime inside their exe: nothing to install before them
+        // Orla, Leme and Soleira (Rust, Direct3D) carry the C runtime inside their exe: nothing to install before them
         _ => Array.Empty<Prerequisite>(),
     };
 }
@@ -85,6 +88,9 @@ public sealed class InstallOptions
     public bool IlhaEmoji { get; set; } = true;
     public bool Orla { get; set; } = true;
     public bool Leme { get; set; } = true;
+    /// <summary>The only one that comes off: it dresses the taskbar, so a small piece of it runs inside Explorer. The person
+    /// turns it on after reading what it touches and how to go back.</summary>
+    public bool Soleira { get; set; }
 
     public bool IlhaStartup { get; set; } = true;
     /// <summary>false = floating a little below the top edge (the ilha's default); true = glued to the edge, like a notch.</summary>
@@ -113,6 +119,9 @@ public sealed class InstallOptions
     /// <summary>Leme waits in the background from sign-in, so the corner and its shortcut always answer.</summary>
     public bool LemeStartup { get; set; } = true;
 
+    /// <summary>Soleira dresses the taskbar from sign-in.</summary>
+    public bool SoleiraStartup { get; set; } = true;
+
     /// <summary>Island Emoji swaps the Windows emoji right after installing (IlhaEmoji.exe apply: one admin prompt).</summary>
     public bool IlhaEmojiApply { get; set; } = true;
 
@@ -137,6 +146,7 @@ public sealed class InstallOptions
         ComponentId.IlhaEmoji => IlhaEmoji,
         ComponentId.Orla => Orla,
         ComponentId.Leme => Leme,
+        ComponentId.Soleira => Soleira,
         _ => Cursors,
     };
 
@@ -154,6 +164,7 @@ public sealed class InstallOptions
             case ComponentId.IlhaEmoji: IlhaEmoji = on; break;
             case ComponentId.Orla: Orla = on; break;
             case ComponentId.Leme: Leme = on; break;
+            case ComponentId.Soleira: Soleira = on; break;
             default: Cursors = on; break;
         }
     }

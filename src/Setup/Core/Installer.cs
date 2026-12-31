@@ -32,6 +32,8 @@ public static class Names
         ComponentId.Orla => "Orla",
         // the same value Leme's install.ps1 and its own setting write
         ComponentId.Leme => "Leme",
+        // the same value Soleira's install.ps1 and its own setting write
+        ComponentId.Soleira => "Soleira",
         _ => null,
     };
 
@@ -50,6 +52,7 @@ public static class Names
         ComponentId.Afinador => "Afinador.lnk",
         ComponentId.Orla => "Orla.lnk",
         ComponentId.Leme => "Leme.lnk",
+        ComponentId.Soleira => "Soleira.lnk",
         // the name its install.ps1 gives it: "Emojis da Ilha" on a Portuguese Windows, "Island Emoji" on the others
         ComponentId.IlhaEmoji => english ? "Island Emoji.lnk" : "Emojis da Ilha.lnk",
         _ => null,
@@ -130,6 +133,7 @@ public sealed class Installer
                     case ComponentId.IlhaEmoji: InstallIlhaEmoji(zip); break;
                     case ComponentId.Orla: InstallOrla(zip); break;
                     case ComponentId.Leme: InstallLeme(zip); break;
+                    case ComponentId.Soleira: InstallSoleira(zip); break;
                     default: InstallCursors(zip); break;
                 }
                 Installed.Add(c);
@@ -371,6 +375,29 @@ public sealed class Installer
     }
 
     /// <summary>
+    /// Soleira in the layout its own install.ps1 makes, so its assisted updater keeps working: Programs\Soleira\&lt;version&gt;
+    /// with Soleira.exe and soleira_tap.dll, older version folders removed, the shortcut "Soleira.lnk" and the Run value
+    /// "Soleira" (--startup). Explorer keeps the dll loaded until it restarts: a copy in use is moved out of the way first.
+    /// </summary>
+    void InstallSoleira(ZipArchive zip)
+    {
+        Processes.CloseSoleira();
+        Json.Merge(Paths.SoleiraConfig, new Dictionary<string, JsonNode?> { ["lang"] = _o.AppLanguage });
+        string version = _payload.Manifest.Components[Components.Key(ComponentId.Soleira)].Version;
+        string dest = Path.Combine(Paths.Soleira, version);
+        InUse.Release(Path.Combine(dest, InUse.SoleiraPiece));
+        CopyFromPackage(zip, "soleira", dest, new[] { "Soleira.exe", InUse.SoleiraPiece }, Array.Empty<string>());
+        foreach (string piece in Directory.EnumerateFiles(Paths.Soleira, InUse.SoleiraPiece, SearchOption.AllDirectories).ToList())
+            if (!Paths.IsInside(piece, dest)) InUse.Release(piece);
+        RemoveOtherVersions(Paths.Soleira, version);
+        string exe = Path.Combine(dest, "Soleira.exe");
+        // no priority task, for the same reason as Orla
+        Startup(ComponentId.Soleira, _o.SoleiraStartup, $"\"{exe}\" --startup", priority: false);
+        Shortcuts(ComponentId.Soleira, exe, "", dest, exe, Text.T("desc.soleira"));
+        _notes[ComponentId.Soleira] = Text.T("note.soleiraBack");
+    }
+
+    /// <summary>
     /// Island Emoji where its install.ps1 puts it (Programs\IlhaEmoji: the exe, README, the licenses with the Twemoji
     /// credit, the changelog) and its shortcut. With "swap the emoji" on, IlhaEmoji.exe apply runs at the end: the
     /// app asks Windows for permission itself (one prompt) and keeps the original value to give back. Cancelling the
@@ -511,6 +538,10 @@ public sealed class Installer
                     case ComponentId.Leme:
                         // in the background: its panel closes when another window comes to the front, and here they all open
                         Processes.Start(Path.Combine(Paths.Leme, _payload.Manifest.Components["leme"].Version, "Leme.exe"), "--startup", Paths.Leme);
+                        break;
+                    case ComponentId.Soleira:
+                        // with no argument it dresses the taskbar and opens its window, where the style is picked
+                        Processes.Start(Path.Combine(Paths.Soleira, _payload.Manifest.Components["soleira"].Version, "Soleira.exe"), "", Paths.Soleira);
                         break;
                     case ComponentId.IlhaEmoji:
                         Processes.Start(Path.Combine(Paths.IlhaEmoji, "IlhaEmoji.exe"), "", Paths.IlhaEmoji);

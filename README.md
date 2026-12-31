@@ -1,6 +1,6 @@
 # Desktop Glow
 
-Um instalador só para onze apps que deixam o Windows com a cara da ilha (até a 1.2.2 se chamava Pacote Windows
+Um instalador só para doze apps que deixam o Windows com a cara da ilha (até a 1.2.2 se chamava Pacote Windows
 Bonito). Site: [desktopglow.com](https://desktopglow.com).
 
 | App | O que é |
@@ -8,6 +8,7 @@ Bonito). Site: [desktopglow.com](https://desktopglow.com).
 | [Ilha](https://github.com/FelipeWASD83/ilha) (Island) | A Dynamic Island do iPhone no topo da tela: música, placar do jogo ao vivo, timer, clima, foco e avisos |
 | [Orla](https://github.com/FelipeWASD83/orla) | Uma assistente de IA num vidro líquido por cima de tudo: aperte Ctrl + Alt + J, fale ou escreva, e ela responde ou faz (com a sua chave do Claude ou da OpenAI) |
 | [Leme](https://github.com/FelipeWASD83/leme) | Uma central de controle em vidro líquido: passe o mouse no canto de cima, à direita, e mexa no som, no brilho, nas conexões e nos outros apps do pacote |
+| [Soleira](https://github.com/FelipeWASD83/soleira) | Veste a barra de tarefas do Windows 11: transparente, fosca, em ilhas ou numa doca de vidro líquido, um estilo por monitor. **Vem desligada** (ver abaixo) |
 | [Relógio Mond](https://github.com/FelipeWASD83/relogio-mond) (Mond Clock) | Dia, data, hora, clima e a música tocando com as barras do som, no meio da área de trabalho |
 | [Fundo Vivo](https://github.com/FelipeWASD83/fundo-vivo) (Living Wallpaper) | Papel de parede animado e leve, um por monitor (vídeo, imagem, página web e dez fundos próprios) |
 | [Cursores da Ilha](https://github.com/FelipeWASD83/ilha-cursors) (Island Cursors) | Ponteiros preto ou branco, com contorno, que se transformam um no outro |
@@ -37,6 +38,13 @@ pode pedir). Os apps vão para `%LOCALAPPDATA%\Programs` e os cursores para `%US
 
 Rodar o setup de novo atualiza o que já está instalado e começa das escolhas que já estavam no PC.
 
+## A Soleira vem desligada
+
+É a única. Para vestir a barra de tarefas, uma parte pequena dela roda dentro do Explorer, o programa do Windows que desenha a
+barra, e só esconde o fundo dela. Nenhum arquivo do Windows muda, mas uma atualização grande do Windows pode fazer a barra piscar
+ou o Explorer reiniciar (se ele cair duas vezes, ela se desliga sozinha). Para ter a barra do Windows de volta:
+**Ctrl + Alt + Shift + B**, ou "Devolver a barra do Windows" no Menu Iniciar, ou desinstalar.
+
 ## Desinstalar
 
 **Configurações > Aplicativos > Desktop Glow > Desinstalar.** Dá para escolher o que tirar. Os ponteiros
@@ -48,7 +56,7 @@ apaga também as chaves, o histórico e os ajustes dela.
 - Windows 10 ou 11, 64 bits.
 - Para o relógio: Python 3.10 ou mais novo (o setup instala o 3.13 se não tiver).
 - Para a ilha, o relógio, o Fundo Vivo e a Central de Periféricos: .NET 10 Desktop Runtime (o setup instala se não tiver).
-- A Central de Periféricos é feita para o Windows 11 (22H2 ou mais novo).
+- A Central de Periféricos é feita para o Windows 11 (22H2 ou mais novo), e a Soleira só funciona no Windows 11.
 
 **Smart App Control:** o setup não é assinado. Com o Smart App Control ligado, o Windows pode recusar abrir ele.
 
@@ -58,7 +66,7 @@ apaga também as chaves, o histórico e os ajustes dela.
 powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1
 ```
 
-Junta os onze apps pelo pacote de release de cada um, feito pelo script das pastas vizinhas (`ilha`, `orla`, `leme`, `relogio-mond`,
+Junta os doze apps pelo pacote de release de cada um, feito pelo script das pastas vizinhas (`ilha`, `orla`, `leme`, `soleira`, `relogio-mond`,
 `fundo-vivo`, `ilha-cursors`, `gear-hub`, `acervo`, `lume`, `afinador` e `ilha-emoji`), compila a janela e gera `dist\DesktopGlow-Setup.exe` com o
 `SHA256.txt`. Precisa do .NET SDK 10 e do Python com Pillow. Detalhes em `CLAUDE.md`.
 

@@ -7,7 +7,7 @@ namespace DesktopGlowSetup.Core;
 /// into our folders. The apps' settings stay (~\.ilha, the clock's dados\, %APPDATA%\FundoVivo, ~\.gear-hub, Acervo's
 /// hours, collections and settings in ~\.acervo, Lume's history and settings in %APPDATA%\Lume and its sign-ins in
 /// %LOCALAPPDATA%\Lume, Afinador's original values and measurements in ~\.afinador, Leme's
-/// arrangement in ~\.leme) for a reinstall. Island Emoji is the
+/// arrangement in ~\.leme, Soleira's styles in ~\.soleira) for a reinstall. Island Emoji is the
 /// one app whose change to Windows is undone here: the emoji go back to the original before it is removed (its
 /// install.ps1 -Remove does the same), and if that is cancelled nothing of it is removed. Orla keeps API keys and
 /// conversations: the uninstaller asks about them, and only a yes (<see cref="WipeOrla"/>) deletes them.
@@ -92,6 +92,16 @@ public sealed class Uninstaller
                 _notes[c] = Text.T(WipeOrla ? "note.orlaWiped" : "note.orlaKept");
                 break;
             case ComponentId.Leme: Processes.CloseLeme(); break;
+            case ComponentId.Soleira:
+                // --quit gives the taskbar back before anything is removed
+                Processes.CloseSoleira();
+                if (Directory.Exists(folder))
+                    foreach (string piece in Directory.EnumerateFiles(folder, InUse.SoleiraPiece, SearchOption.AllDirectories).ToList()) InUse.Release(piece);
+                // the item the app itself puts in the Start menu when it opens, in the language it had
+                foreach (string back in new[] { "Devolver a barra do Windows.lnk", "Give the Windows taskbar back.lnk" })
+                    Shortcut.RemoveIfOurs(Path.Combine(Paths.StartMenu, back), folder);
+                _notes[c] = Text.T("note.soleiraGone");
+                break;
             case ComponentId.IlhaEmoji:
                 RevertEmoji(Path.Combine(folder, "IlhaEmoji.exe"));
                 Processes.CloseIlhaEmoji();

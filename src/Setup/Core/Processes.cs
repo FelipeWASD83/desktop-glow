@@ -118,6 +118,17 @@ public static class Processes
         WaitOrKill(open, 2000);
     }
 
+    /// <summary>Soleira.exe --quit gives the taskbar back and closes the program and its window. If something had to be
+    /// ended, its piece inside Explorer notices and gives the taskbar back by itself.</summary>
+    public static void CloseSoleira()
+    {
+        if (Paths.Sandbox || !Directory.Exists(Paths.Soleira)) return;
+        foreach (string exe in Directory.EnumerateFiles(Paths.Soleira, "Soleira.exe", SearchOption.AllDirectories).Take(1))
+            RunAndWait(exe, "--quit", 8000);
+        var open = Process.GetProcessesByName("Soleira").Where(p => Paths.IsInside(ImagePath(p.Id), Paths.Soleira)).ToArray();
+        WaitOrKill(open, 2000);
+    }
+
     /// <summary>Runs a command-line tool, waits for it and returns its exit code and what it printed. Unlike
     /// <see cref="Start"/> this also runs in sandbox mode: the caller passes the app's own test switches.</summary>
     public static (int Code, string Output) RunTool(string exe, string arguments, IDictionary<string, string>? env, int ms)

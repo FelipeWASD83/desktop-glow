@@ -2,7 +2,7 @@
 
 **Desktop Glow** (até a 1.2.2, "Pacote Windows Bonito"; nome escolhido por ele em 03/11/2026, domínio desktopglow.com):
 instalador único da `ilha`, do `relogio-mond`, do `fundo-vivo`, do `ilha-cursors`, desde a 1.5.0 do `gear-hub` e,
-desde a 1.6.0, do `acervo` e do `lume` e, desde a 1.7.0, do `afinador` e do `ilha-emoji` e, desde a 1.8.0, da `orla`, que ficou com o chat de IA da ilha, e, desde a 1.9.0, do `leme` (pedido do Felipe em
+desde a 1.6.0, do `acervo` e do `lume` e, desde a 1.7.0, do `afinador` e do `ilha-emoji` e, desde a 1.8.0, da `orla`, que ficou com o chat de IA da ilha, e, desde a 1.9.0, do `leme` e, desde a 1.10.0, da `soleira`, a única que vem desmarcada (pedido do Felipe em
 02/11/2026: "exe de setup, muitas opções, bonitinho estilo ilha com fundo preto e bordas arredondadas"; o Gear Hub
 entrou em 06/11/2026, "coloca ele no pacote", o Acervo e o Lume em 10/12/2026, "do mesmo jeito", e o Afinador e os
 Emojis da Ilha em 11/12/2026, "coloca o emoji e o trem de otimizar no desktopglow"). **Repositório público**
@@ -10,7 +10,7 @@ Emojis da Ilha em 11/12/2026, "coloca o emoji e o trem de otimizar no desktopglo
 dele ao criar. Código e comentários em inglês; README, changelog,
 commits e este arquivo em português. Telas em pt e en, seguindo o Windows (`--lang pt|en` força). **Em inglês os apps têm nome em inglês** (pedido dele
 em 03/11/2026): Island, Mond Clock, Living Wallpaper, Island Cursors, Gear Hub (em pt "Central de Periféricos"),
-inclusive nos atalhos (`Names.ShortcutName`). Acervo, Lume, Afinador, Orla e Leme têm o mesmo nome nos dois idiomas (é o que a
+inclusive nos atalhos (`Names.ShortcutName`). Acervo, Lume, Afinador, Orla, Leme e Soleira têm o mesmo nome nos dois idiomas (é o que a
 interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em inglês.
 
 ## Como é feito
@@ -41,16 +41,17 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   Twemoji, CHANGELOG),
   `...\Programs\Orla\<versão>` (como o Acervo: só o `Orla.exe`, as outras pastas de versão apagadas),
   `...\Programs\Leme\<versão>` (igual: só o `Leme.exe`),
+  `...\Programs\Soleira\<versão>` (igual: `Soleira.exe` e `soleira_tap.dll`),
   `...\Programs\DesktopGlow` (Uninstall.exe e `installed.json`; até a 1.2.2 `PacoteWindowsBonito`, ver "Nome antigo").
 - **Run (HKCU):** `Ilha` = `"Ilha.exe"`, `RelogioMond` = `"pythonw" "iniciar.pyw"`, `FundoVivo` = `"FundoVivo.exe" --engine`,
-  `GearHub` = `"GearHub.exe" --tray`, `Orla` = `"<pasta>\Orla.exe" --startup` (escondida, esperando o atalho), `Leme` = `"<pasta>\Leme.exe" --startup` (igual), `Acervo` = `"<pasta>\acervo-tray.exe"` (o vigia das horas, sem argumento; o
+  `GearHub` = `"GearHub.exe" --tray`, `Orla` = `"<pasta>\Orla.exe" --startup` (escondida, esperando o atalho), `Leme` = `"<pasta>\Leme.exe" --startup` (igual), `Soleira` = `"<pasta>\Soleira.exe" --startup` (igual), `Acervo` = `"<pasta>\acervo-tray.exe"` (o vigia das horas, sem argumento; o
   mesmo valor que o `install.ps1` e o ajuste de dentro do Acervo gravam). Os mesmos nomes que os apps usam, então não
-  duplica com o que eles mesmos gravam. **O Acervo, a Orla e o Leme não ganham a tarefa de prioridade:** a atualização deles troca a pasta
+  duplica com o que eles mesmos gravam. **O Acervo, a Orla, o Leme e a Soleira não ganham a tarefa de prioridade:** a atualização deles troca a pasta
   de versão, e a tarefa ficaria apontando para a velha (o Run ele mesmo regrava). O Lume, o Afinador e os Emojis da
   Ilha não abrem com o Windows.
 - **Atalhos:** em pt `Ilha.lnk`, `Relógio Mond.lnk`, `Fundo Vivo.lnk`, `Central de Periféricos.lnk` (os nomes do
   `_organizacao\atalhos` e dos scripts deles); em en `Island.lnk`, `Mond Clock.lnk`, `Living Wallpaper.lnk`,
-  `Gear Hub.lnk`; `Acervo.lnk`, `Lume.lnk`, `Afinador.lnk`, `Orla.lnk` e `Leme.lnk` nos dois; `Emojis da Ilha.lnk` / `Island Emoji.lnk` (os
+  `Gear Hub.lnk`; `Acervo.lnk`, `Lume.lnk`, `Afinador.lnk`, `Orla.lnk`, `Leme.lnk` e `Soleira.lnk` nos dois; `Emojis da Ilha.lnk` / `Island Emoji.lnk` (os
   nomes do `install.ps1` de lá). Instalar remove o do outro idioma (se for nosso) e desinstalar
   procura os dois. O do Gear Hub usa o `icone.ico` da pasta dele e abre sem argumento (a janela); o `--tray` fica só no
   Run. O do Acervo aponta para `acervo.exe` da pasta de versão, sem argumento (o atualizador dele refaz o atalho para a
@@ -64,7 +65,8 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   `pt` ou `en`, snake_case no resto). Emojis da Ilha `~\.ilha-emoji\settings.json` (`language`: `pt` ou `en`; ele não
   conhece `auto`, então "Do Windows" apaga a chave). Orla `~\.orla\config.json` (`lang`: `auto`, `pt` ou `en`); o
   começar com o Windows dela só existe no Run. Leme `~\.leme\settings.json` (`language`: `pt`, `en` ou vazio, que segue o
-  Windows); o começar com o Windows também só existe no Run, e a arrumação dos blocos mora no mesmo arquivo.
+  Windows); o começar com o Windows também só existe no Run, e a arrumação dos blocos mora no mesmo arquivo. Soleira `~\.soleira\config.json`
+  (`lang`: `auto`, `pt` ou `en`), onde moram também os estilos da pessoa; começar com o Windows só existe no Run.
 - **Cursores:** `Core/Cursors.cs` é o `install.py` em C#: mesmo `backup.json` (`{nome: [dado, tipo]}`, feito uma vez,
   no primeiro install), mesmos nomes de esquema, `SPI_SETCURSORS` no fim. O `manifest.json` do build vai junto para a
   pasta, porque o desinstalador precisa dele.
@@ -85,7 +87,8 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   `install.ps1` de lá; um worker elevado não dá para matar daqui e fica); a tarefa "medir a RAM no próximo logon"
   (`\Afinador\Measure boot RAM` ou `\Afinador - Measure boot RAM`) é apagada ao instalar e desinstalar, porque aponta
   para uma pasta de versão. Emojis da Ilha: `IlhaEmoji.exe --quit`, depois o que sobrar de dentro da pasta. Leme:
-  `Leme.exe --quit` (até 8 s), depois o que sobrar de dentro da pasta.
+  `Leme.exe --quit` (até 8 s), depois o que sobrar de dentro da pasta. Soleira: `Soleira.exe --quit` (devolve a barra e fecha a
+  janela, até 8 s); se precisar ser morta, a peça dela dentro do Explorer devolve a barra sozinha.
 - **O build pega cada app do pacote de release dele** (desde a 1.3.0): `publicar-versao.ps1 -SoGerar build\sources\<app>`,
   o mesmo zip que o atualizador de cada app baixa. Fica em cache até a versão mudar ou `-Rebuild <app>`. O zip do
   relógio e o dos cursores têm uma pasta-base (`relogio-mond/`, `ilha-cursors/`) que o `Expand-Package` tira; dos
@@ -114,6 +117,13 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
   `-Rebuild orla` refaz. O runtime do C vai dentro do exe: nenhum pré-requisito.
 - **Leme (1.9.0), igual à Orla:** `tools\publish-release.ps1 -BuildOnly` (`Leme-X.Y.Z-win-x64.zip`), recusa sem `Leme.exe` e
   `install.ps1`, ou se o `Cargo.toml` e o changelog discordarem. `-Rebuild leme` refaz. Nenhum pré-requisito.
+- **Soleira (1.10.0), igual ao Leme**, com três diferenças. (1) **Vem desmarcada** (`InstallOptions.Soleira` nasce `false`): é
+  pedido dele, porque uma peça dela roda dentro do Explorer. O cartão avisa, e "Do seu jeito" diz o que mexe e como voltar; quem
+  já a tem por este pacote (`installed.json`) a recebe marcada. (2) **O Explorer segura a `soleira_tap.dll` até reiniciar:**
+  ela não se apaga nem se sobrescreve, mas se move. `Core/InUse.cs` manda para a pasta temporária; sem isso reinstalar e
+  desinstalar davam erro. Nunca reiniciar o Explorer daqui. (3) Desinstalar tira também o atalho "Devolver a barra do
+  Windows" / "Give the Windows taskbar back", que é ela que cria. O pedido original era esperar semanas de uso antes de pô-la
+  no pacote; em 31/12/2026 ele mandou fazer já.
 - **O Leme conversa com os outros apps por canais locais** (`docs/contrato-dos-apps.md` de lá). O pacote leva as versões que
   conhecem esses canais: Ilha 4.10.0, Fundo Vivo 2.11.0, Relógio Mond 1.6.0, Orla 1.4.0, Acervo 2.4.0 e Afinador 1.1.0 em
   diante. App mais velho não quebra, mas o bloco dele fica apagado.
@@ -280,7 +290,7 @@ o GitHub, uma vez por dia, para a versão nova, e dá para desligar):
   vigia, a pasta de versão velha apagada, abrir pelo alvo do atalho com `--shots` e `--capture` dentro da caixa, e
   desinstalar sem tocar `~\.acervo` nem `%APPDATA%\Lume`; desde a 1.7.0 os do Afinador e dos Emojis da Ilha: pasta de
   versão, atalhos, abrir com `--shots` e `--screenshot`, a troca aplicada no modo de teste, não aplicar de novo ao
-  reinstalar e o `revert` antes de desinstalar; desde a 1.8.0 os da Orla, com uma segunda volta só dela apagando os dados; desde a 1.9.0 os do Leme). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
+  reinstalar e o `revert` antes de desinstalar; desde a 1.8.0 os da Orla, com uma segunda volta só dela apagando os dados; desde a 1.9.0 os do Leme; desde a 1.10.0 os da Soleira, com a peça dela presa como o Explorer prende). Fica em ASCII (o atalho com acento é achado por `Central de Perif*ricos.lnk`): o
   PowerShell 5.1 lê sem BOM como ANSI. Relatório em
   `build\sandbox-report.txt`.
 - `ferramentas\test-neighbours.ps1 [-App leme] [-Old <setup antigo>]`: instala o setup antigo, atualiza por cima com o novo,
@@ -298,7 +308,7 @@ o GitHub, uma vez por dia, para a versão nova, e dá para desligar):
 
 ## Comandos
 
-- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla,leme`, `-Ilha <pasta>`)
+- Gerar o setup: `powershell -ExecutionPolicy Bypass -File ferramentas\build.ps1` (`-Rebuild ilha,relogio,cursors,fundovivo,gearhub,acervo,lume,afinador,ilhaemoji,orla,leme,soleira`, `-Ilha <pasta>`)
   → `dist\DesktopGlow-Setup.exe` (nome fixo, é o que o site baixa da release mais nova) e `dist\SHA256.txt`. `build\` e `dist\` ficam fora do git.
 - **Logos (04/11/2026, pedido dele: "melhorar as logos, principalmente a do relógio"; desenho novo, não mais detalhe):**
   a família do Desktop Glow mora em `_organizacao\atalhos\desenhar_icones.py` (`glow_tile`, `island`, `mond_clock`,
@@ -309,11 +319,11 @@ o GitHub, uma vez por dia, para a versão nova, e dá para desligar):
   não é dessa família: `src\Setup\Assets\gearhub.png` é cópia do `gear-hub\icone\icone.png`. Os do Acervo e do Lume
   também não: `acervo.png` e `lume.png` são cópias dos ícones dos projetos, e `afinador.png` (`afinador\icon\icon.png`)
   e `ilhaemoji.png` (`ilha-emoji\icone\icone.png`) também; `orla.png` é o `orla\assets\icon\orla.png` sem a margem (recorte de 66 a 958) em 512, e
-  `leme.png` é o `leme\assets\icon\leme.png`, também sem a margem.
-- **Com onze apps** (1.9.0) a primeira tela usa ladrilhos de 75 px com ícone de 54 e a lista de progresso ícones de
-  26 com 3 px de folga, para caber.
+  `leme.png` é o `leme\assets\icon\leme.png` e `soleira.png` é o `soleira\assets\soleira.png`, também sem a margem.
+- **Com doze apps** (1.10.0) a primeira tela tem duas fileiras de seis (ícone de 50), e a lista de progresso ícones de
+  24 com 2 px de folga, para caber. O resumo rola, com o total sempre à vista.
 - **Com sete apps** os cartões de "O que instalar" e do desinstalador ficam num `ScrollViewer` com a borda esmaecida
-  (`CardScroller`), duas colunas que rolam; `--screenshot` grava também `pick-end`. O cartão tem altura fixa (150):
+  (`CardScroller`), duas colunas que rolam; `--screenshot` grava também `pick-end`. O cartão tem altura fixa (172, para caber a linha de aviso):
   descrição de quatro linhas corta a linha de tamanho e versão (aconteceu com a do Lume em inglês, encurtada).
   `--screenshot` precisa do `dist\DesktopGlow-Setup.exe` (com os apps colados); o `build\ui` sozinho só gera as telas
   de pacote quebrado e de desinstalar.

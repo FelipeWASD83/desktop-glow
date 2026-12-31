@@ -16,7 +16,7 @@ $emojiTestKeyBefore = Test-Path $emojiTestKey
 $lines = New-Object System.Collections.Generic.List[string]
 $failed = 0
 $local = Join-Path $box 'local\Programs'
-$keys = @('ilha', 'orla', 'leme', 'relogio', 'fundoVivo', 'cursors', 'gearHub', 'acervo', 'lume', 'afinador', 'ilhaEmoji')
+$keys = @('ilha', 'orla', 'leme', 'soleira', 'relogio', 'fundoVivo', 'cursors', 'gearHub', 'acervo', 'lume', 'afinador', 'ilhaEmoji')
 
 function Check([string]$name, [bool]$ok, [string]$why = '') {
     if ($ok) { $script:lines.Add("ok    $name") } else { $script:lines.Add("FAIL  $name $why"); $script:failed++ }

@@ -54,6 +54,10 @@ public static class Paths
     /// arrangement of the blocks live in ~\.leme, never here.</summary>
     public static string Leme => Path.Combine(Programs, "Leme");
     public static string LemeConfig => Path.Combine(UserProfile, ".leme", "settings.json");
+    /// <summary>Soleira's install.ps1 folder: one subfolder per version (Programs\Soleira\0.6.0), with Soleira.exe and the
+    /// piece Explorer loads. Settings and the person's styles live in ~\.soleira, never here.</summary>
+    public static string Soleira => Path.Combine(Programs, "Soleira");
+    public static string SoleiraConfig => Path.Combine(UserProfile, ".soleira", "config.json");
     /// <summary>Sandbox only: Island Emoji's own test mode (ILHA_EMOJI_TEST_ROOT), so apply and revert touch a test
     /// registry key and folder instead of the system font.</summary>
     public static string IlhaEmojiTestRoot => Path.Combine(Home ?? "", "ilha-emoji-test");
@@ -63,7 +67,7 @@ public static class Paths
     public static string StateFile => Path.Combine(Pack, "installed.json");
 
     public static string LogFile => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow", "setup.log");
-    /// <summary>Scratch space of one run (Acervo, Afinador, Island Emoji, Orla and Leme are unpacked here before their files
+    /// <summary>Scratch space of one run (Acervo, Afinador, Island Emoji, Orla, Leme and Soleira are unpacked here before their files
     /// are copied in place).</summary>
     public static string Temp => Path.Combine(Sandbox ? Home! : Path.GetTempPath(), "DesktopGlow");
 
