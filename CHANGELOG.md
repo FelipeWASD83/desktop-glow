@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.2 (31/12/2026)
+
+**Mudou**
+- Traz a Soleira 1.2.3: a tecla Windows abre o Iniciar dela também com jogo ou filme em tela cheia, com a barra junto, e ela usa uns 217 MB a menos de memória.
+
+**Corrigido**
+- Instalar ou atualizar a ilha não apaga mais as animações das logos e as fotos dos fones que ela baixou.
+
 ## 1.10.1 (31/12/2026)
 
 **Mudou**

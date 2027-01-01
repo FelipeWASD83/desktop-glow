@@ -29,6 +29,12 @@ interface deles mostra em inglês); os Emojis da Ilha são Island Emoji em ingl�
 
 ## Contratos com os outros projetos (quebram calados se mudarem lá)
 
+- **`Programs\Ilha\imagens` nunca se apaga** (1.10.2, 31/12/2026): ali moram as animações das logos do Claude e do GPT e
+  as fotos dos fones, marcas de terceiros que o pacote público não leva (vêm do "Baixar imagens" da ilha ou do
+  `instalar.ps1` dela). Até a 1.10.1 o `Extract` esvaziava a pasta inteira e as animações do Claude sumiram do PC dele.
+  **No PC dele o setup também troca a ilha dele (com os módulos privados da `local.props`) pela pública:** depois de
+  rodar o setup aqui, rodar o `ferramentas\instalar.ps1` da ilha num terminal normal.
+
 - **Pastas:** `%LOCALAPPDATA%\Programs\Ilha` (fixa: o `Inicio.cs` da ilha só grava o Run dessa pasta),
   `...\Programs\RelogioMond`, `...\Programs\FundoVivo`, `%USERPROFILE%\.ilha-cursors` (a do `install.py`),
   `...\Programs\GearHub` (fixa: o Gear Hub só grava o Run quando roda dessa pasta, `Paths.InstallDir` de lá),

@@ -252,6 +252,9 @@ Check 'island emoji settings merged' ($emojiCfg.imported -eq 'x' -and $emojiCfg.
 # shortcuts take the English names in place of the Portuguese ones
 $backupBefore = [IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json")
 [IO.File]::WriteAllText("$local\RelogioMond\dados\keep.txt", 'x')
+# the island's logos and headphone photos come from "Download images", never from the package
+New-Item -ItemType Directory -Force "$local\Ilha\imagens\logos" | Out-Null
+[IO.File]::WriteAllText("$local\Ilha\imagens\logos\claude-loop.png", 'logo')
 # an older Acervo version folder, as Acervo's install.ps1 leaves none behind
 New-Item -ItemType Directory -Force "$local\Acervo\0.9.0" | Out-Null
 [IO.File]::WriteAllText("$local\Acervo\0.9.0\acervo.exe", 'old')
@@ -274,6 +277,7 @@ $names = (Get-ChildItem (Join-Path $box 'startmenu') -Filter *.lnk).Name
 Check 'English shortcuts replace the Portuguese ones' (@($names | Where-Object { $_ -ne 'Give the Windows taskbar back.lnk' }).Count -eq 11 -and $names -contains 'Soleira.lnk' -and $names -contains 'Leme.lnk' -and $names -contains 'Orla.lnk' -and $names -contains 'Island Emoji.lnk' -and $names -contains 'Afinador.lnk' -and $names -contains 'Acervo.lnk' -and $names -contains 'Lume.lnk' -and $names -contains 'Island.lnk' -and $names -contains 'Mond Clock.lnk' -and $names -contains 'Living Wallpaper.lnk' -and $names -contains 'Gear Hub.lnk')
 Check 'backup kept on reinstall' ([IO.File]::ReadAllText("$home2\.ilha-cursors\backup.json") -eq $backupBefore)
 Check 'clock dados kept on reinstall' (Test-Path "$local\RelogioMond\dados\keep.txt")
+Check 'island images kept on reinstall' ((Test-Path "$local\Ilha\imagens\logos\claude-loop.png") -and (Test-Path "$local\Ilha\Ilha.exe"))
 Check 'older Acervo version folder removed on reinstall' (-not (Test-Path "$local\Acervo\0.9.0") -and (Test-Path "$acervoDir\acervo.exe"))
 Check 'older Afinador version folder removed on reinstall' (-not (Test-Path "$local\Afinador\0.9.0") -and (Test-Path "$afDir\afinador.exe"))
 Check 'older Orla version folder removed on reinstall' (-not (Test-Path "$local\Orla\0.9.0") -and (Test-Path "$orlaDir\Orla.exe"))

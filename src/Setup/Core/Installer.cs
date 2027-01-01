@@ -174,7 +174,10 @@ public sealed class Installer
     void InstallIlha(ZipArchive zip)
     {
         Processes.CloseIlha();
-        Extract(zip, "ilha/", Paths.Ilha, keep: Array.Empty<string>());
+        // imagens\ holds the Claude and GPT logo animations and the headphone photos: third party brands, so the
+        // public package never carries them, and the island's "Download images" or its own instalar.ps1 put them
+        // there. Emptying it wiped the Claude animations on his PC (30/12/2026); the island's updater keeps it too.
+        Extract(zip, "ilha/", Paths.Ilha, keep: new[] { "imagens" });
         Json.Merge(Paths.IlhaConfig, new Dictionary<string, JsonNode?>
         {
             ["iniciarComWindows"] = _o.IlhaStartup,
